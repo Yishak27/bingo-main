@@ -16,10 +16,14 @@ a:hover {
   color: #535bf2;
 }
 
+html {
+  overflow-x: hidden !important;
+}
 body {
-  margin: 0;
-  padding: 0;
+  margin: 0 !important;
+  padding: 0 !important;
   box-sizing: border-box;
+  overflow-x: hidden !important;
 }
 
 h1 {

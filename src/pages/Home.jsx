@@ -183,8 +183,8 @@ export default function Home() {
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', py: 0, overflowX: 'hidden' }}>
       {/* --- CALLED NUMBER BIG DISPLAY REMOVED --- */}
-      <Card sx={{ width: '100%', maxWidth: 1200, mx: 'auto', mt: 6, boxShadow: 8, borderRadius: 4, p: 2, overflowX: 'auto' }}>
-        <CardContent sx={{ width: '100%', maxWidth: '100vw', overflowX: 'auto' }}>
+      <Card sx={{ width: '100%', maxWidth: 1200, mx: 'auto', mt: 6, boxShadow: 8, borderRadius: 4, p: 2 }}>
+        <CardContent sx={{ width: '100%', maxWidth: '100vw' }}>
           <Stack direction="row" alignItems="center" spacing={2} sx={{ mb: 2 }}>
             <CasinoIcon sx={{ fontSize: 40, color: 'primary.main' }} />
             <Typography variant="h4" fontWeight={700} color="primary.main">Register Player Cards</Typography>
