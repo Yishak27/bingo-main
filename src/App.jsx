@@ -69,11 +69,19 @@ function Layout() {
   );
 }
 
+function RequireAuth({ children }) {
+  const user = JSON.parse(localStorage.getItem('user'));
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  return children;
+}
+
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
-      <Route element={<Layout />}>
+      <Route element={<RequireAuth><Layout /></RequireAuth>}>
         <Route path="/home" element={<Home />} />
         <Route path="/cashier" element={<Cashier />} />
       </Route>
