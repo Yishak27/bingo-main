@@ -32,7 +32,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,png,svg,json,mp3}'],
         runtimeCaching: [
           {
-            urlPattern: /\/bingo_cards\.json$/,
+            urlPattern: /\/bingo_cards\.json(\?.*)?$/,
             handler: 'CacheFirst',
             options: {
               cacheName: 'bingo-cards',
