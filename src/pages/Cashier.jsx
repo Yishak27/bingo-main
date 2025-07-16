@@ -315,7 +315,7 @@ export default function Cashier() {
   };
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', py: 0 }}>
-      <Card sx={{ width: '90vw', maxWidth: 1200, mx: 'auto', boxShadow: 8, borderRadius: 4, p: 2, mb: 4 }}>
+      <Card sx={{ width: '96vw', maxWidth: 1200, mx: 'auto', boxShadow: 8, borderRadius: 4, p: 2, mb: 4 }}>
         <CardContent>
           <Stack direction="row" alignItems="center" spacing={2} sx={{ mb: 2 }}>
             <CasinoIcon sx={{ fontSize: 40, color: 'primary.main' }} />
@@ -367,7 +367,7 @@ export default function Cashier() {
               value={callInterval}
               onChange={e => setCallInterval(Number(e.target.value))}
               SelectProps={{ native: true }}
-              sx={{ width: 120, borderRadius: 2, mt: 2 }} // Added margin top
+              sx={{ width: 120, borderRadius: 2 }}
               disabled={autoCallActive}
             >
               {SPEED_OPTIONS.map(opt => (
@@ -495,6 +495,9 @@ export default function Cashier() {
           </Box>
         </CardContent>
       </Card>
+      <Box component="footer" sx={{ width: '100%', py: 2, bgcolor: '#f5f5f5', textAlign: 'center', mt: 2, fontSize: 16, color: 'text.secondary' }}>
+        All rights reserved. Contact: +251993676861
+      </Box>
     </Box>
   );
 } 

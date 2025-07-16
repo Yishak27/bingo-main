@@ -276,6 +276,9 @@ export default function Home() {
           You can register multiple cards. Each card number must be unique and between 1 and 400.
         </Typography>
       </Box>
+      <Box component="footer" sx={{ width: '100%', py: 2, bgcolor: '#f5f5f5', textAlign: 'center', mt: 2, fontSize: 16, color: 'text.secondary' }}>
+        All rights reserved. Contact: +251993676861
+      </Box>
     </Box>
   );
 } 
