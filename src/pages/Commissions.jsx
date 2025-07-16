@@ -71,7 +71,7 @@ export default function Commissions() {
                   <TableRow key={idx}>
                     <TableCell>{c.createdAt ? c.createdAt.slice(0, 10) : '-'}</TableCell>
                     <TableCell>{c.amount} Birr</TableCell>
-                    <TableCell>{c.percentage || 0}%</TableCell>
+                    <TableCell>15%</TableCell>
                   </TableRow>
                 ))
               )}

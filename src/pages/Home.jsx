@@ -70,7 +70,6 @@ export default function Home() {
   const [previewCard, setPreviewCard] = useState(null);
   const [betAmount, setBetAmount] = useState('');
   const navigate = useNavigate();
-  const [branchTotalCommission, setBranchTotalCommission] = useState(0);
 
   // Load bet amount from localStorage on mount
   useEffect(() => {
@@ -82,11 +81,6 @@ export default function Home() {
   useEffect(() => {
     if (betAmount) localStorage.setItem('bingo_bet_amount', betAmount);
   }, [betAmount]);
-
-  useEffect(() => {
-    syncCommissions();
-    setBranchTotalCommission(getBranchTotalCommission());
-  }, []);
 
   const isBetValid = betAmount && !isNaN(parseFloat(betAmount)) && parseFloat(betAmount) > 0;
 
@@ -184,12 +178,6 @@ export default function Home() {
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', py: 0, overflowX: 'hidden' }}>
-      <Card sx={{ mb: 3, p: 2, bgcolor: '#f9fafb', boxShadow: 2, maxWidth: 400, mx: 'auto' }}>
-        <Typography variant="h6" color="primary.main" fontWeight={700}>
-          Your Branch Total Commission: {branchTotalCommission.toLocaleString()} Birr
-        </Typography>
-      </Card>
-      {/* --- CALLED NUMBER BIG DISPLAY REMOVED --- */}
       <Card sx={{ width: '100%', maxWidth: 1200, mx: 'auto', mt: 6, boxShadow: 8, borderRadius: 4, p: 2 }}>
         <CardContent sx={{ width: '100%', maxWidth: '100vw' }}>
           <Stack direction="row" alignItems="center" spacing={2} sx={{ mb: 2 }}>
