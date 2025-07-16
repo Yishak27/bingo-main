@@ -50,5 +50,12 @@ export async function syncCommissions() {
   setLocalCommissions(commissions);
 }
 
+export function getBranchTotalCommission() {
+  const user = JSON.parse(localStorage.getItem('user'));
+  if (!user || !user.branch) return 0;
+  const commissions = getLocalCommissions();
+  return commissions.filter(c => c.branch === user.branch).reduce((sum, c) => sum + (c.amount || 0), 0);
+}
+
 // Optionally, call syncCommissions on app start and when online
 window.addEventListener('online', syncCommissions); 
