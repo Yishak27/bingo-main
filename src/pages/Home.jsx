@@ -181,7 +181,7 @@ export default function Home() {
   };
 
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', py: 0, overflowX: 'hidden' }}>
+    <Box sx={{ minHeight: '100vh', bgcolor: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', py: 0 }}>
       {/* --- CALLED NUMBER BIG DISPLAY REMOVED --- */}
       <Card sx={{ width: '100%', maxWidth: 1200, mx: 'auto', mt: 6, boxShadow: 8, borderRadius: 4, p: 2 }}>
         <CardContent sx={{ width: '100%', maxWidth: '100vw' }}>
