@@ -6,6 +6,7 @@ import Cashier from './pages/Cashier';
 import CardView from './pages/CardView';
 import Login from './pages/Login';
 import axios from 'axios';
+import Commissions from './pages/Commissions';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://cho-bingo-api.onrender.com/api';
 
@@ -45,6 +46,7 @@ function Navbar() {
         </Typography>
         <Button color="inherit" component={Link} to="/home">Home</Button>
         <Button color="inherit" component={Link} to="/cashier">Cashier</Button>
+        <Button color="inherit" component={Link} to="/commissions">Commissions</Button>
         {user && (
           <Box sx={{ display: 'flex', alignItems: 'center', ml: 2 }}>
             <Typography variant="body1" sx={{ mr: 2 }}>
@@ -84,6 +86,7 @@ export default function App() {
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
         <Route path="/home" element={<Home />} />
         <Route path="/cashier" element={<Cashier />} />
+        <Route path="/commissions" element={<Commissions />} />
       </Route>
       <Route path="/" element={<Navigate to="/home" />} />
       <Route path="*" element={<Navigate to="/home" />} />
