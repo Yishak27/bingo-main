@@ -45,7 +45,7 @@ function Navbar() {
           KBZ Bingo
         </Typography>
         <Button color="inherit" component={Link} to="/home">Home</Button>
-        <Button color="inherit" component={Link} to="/cashier">Cashier</Button>
+{/*         <Button color="inherit" component={Link} to="/cashier">Cashier</Button> */}
         <Button color="inherit" component={Link} to="/commissions">Commissions</Button>
         {user && (
           <Box sx={{ display: 'flex', alignItems: 'center', ml: 2 }}>
