@@ -314,7 +314,7 @@ export default function Cashier() {
     navigate('/home');
   };
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', py: 0 }}>
+    <Box sx={{ minHeight: '100vh', bgcolor: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', py: 0,mt:4 }}>
       <Card sx={{ width: '90vw', maxWidth: 1350, mx: 'auto', boxShadow: 8, borderRadius: 4, p: 2, mb: 4 }}>
         <CardContent>
           <Stack direction="row" alignItems="center" spacing={2} sx={{ mb: 2 }}>
