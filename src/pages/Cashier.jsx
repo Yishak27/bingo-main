@@ -295,6 +295,24 @@ export default function Cashier() {
     setIsAutoCalling(false);
     setIsPaused(false);
   };
+  const handleNewGame = () => {
+    setCalledNumbers([]);
+    calledNumbersRef.current = [];
+    setIsCalling(false);
+    setIsAutoCalling(false);
+    setAutoCallActive(false);
+    setIsPaused(false);
+    setWinnerInput('');
+    setWinnerCard(null);
+    setWinnerResult(null);
+    setCardsData({});
+    setRegisteredCards([]);
+    setBetAmount(null);
+    localStorage.removeItem('bingo_cards');
+    // Optionally clear called numbers from localStorage
+    // localStorage.removeItem('bingo_called_numbers');
+    navigate('/home');
+  };
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', py: 0 }}>
       <Card sx={{ width: '90vw', maxWidth: 1200, mx: 'auto', boxShadow: 8, borderRadius: 4, p: 2, mb: 4 }}>
@@ -324,6 +342,9 @@ export default function Cashier() {
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center" sx={{ mb: 2, flexWrap: 'wrap' }}>
             <Button variant="contained" color="primary" onClick={handleStartGame} disabled={autoCallActive} sx={{ borderRadius: 2, fontWeight: 600, minWidth: 140 }}>
               Start Game
+            </Button>
+            <Button variant="outlined" color="warning" onClick={handleNewGame} sx={{ borderRadius: 2, fontWeight: 600, minWidth: 140 }}>
+              New Game
             </Button>
             <Button variant="contained" color="success" onClick={startAutoCalling} disabled={autoCallActive || calledNumbers.length >= 75} sx={{ borderRadius: 2, fontWeight: 600, minWidth: 140 }}>
               Start Auto Call
