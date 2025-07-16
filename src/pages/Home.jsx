@@ -96,7 +96,7 @@ export default function Home() {
 
   // Winning amount calculation
   const totalBet = isBetValid ? parseFloat(betAmount) * cards.length : 0;
-  const commission = totalBet * 0.12;
+  const commission = totalBet * 0.15;
   const winningAmount = totalBet - commission;
 
   // Get latest called number from localStorage
@@ -265,7 +265,7 @@ export default function Home() {
             {isBetValid && cards.length > 0 && (
               <Card sx={{ mt: 3, bgcolor: '#f9fafb', borderRadius: 3, boxShadow: 2, p: 2 }}>
                 <Typography variant="subtitle1">Total Bet: <b>{totalBet.toFixed(2)}</b></Typography>
-                <Typography variant="subtitle1" color="error">Commission (12%): <b>{commission.toFixed(2)}</b></Typography>
+                <Typography variant="subtitle1" color="error">Commission (15%): <b>{commission.toFixed(2)}</b></Typography>
                 <Typography variant="subtitle1" color="success.main">Winning Amount: <b>{winningAmount.toFixed(2)}</b></Typography>
                 <Typography variant="subtitle1" color="primary">Winning Pattern: <b>{WINNING_PATTERNS.find(p => p.value === winningPattern)?.label}</b></Typography>
               </Card>
