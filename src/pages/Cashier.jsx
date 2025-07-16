@@ -286,7 +286,7 @@ export default function Cashier() {
   };
   // Winning amount calculation
   const totalBet = betAmount && registeredCards.length > 0 ? parseFloat(betAmount) * registeredCards.length : 0;
-  const commission = totalBet * 0.12;
+  const commission = totalBet * 0.15;
   const winningAmount = totalBet - commission;
   // Add a function to reset the game state
   const handleResetGame = () => {
