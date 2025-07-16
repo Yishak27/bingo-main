@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || 'https://cho-bingo-api.onrender.com/api';
+const API_URL = 'https://cho-bingo-api.onrender.com/api';
 
 let token = null;
 
