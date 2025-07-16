@@ -367,7 +367,7 @@ export default function Cashier() {
               value={callInterval}
               onChange={e => setCallInterval(Number(e.target.value))}
               SelectProps={{ native: true }}
-              sx={{ width: 120, borderRadius: 2 }}
+              sx={{ width: 120, borderRadius: 2, mt: 2 }} // Added margin top
               disabled={autoCallActive}
             >
               {SPEED_OPTIONS.map(opt => (
