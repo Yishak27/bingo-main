@@ -16,6 +16,8 @@ function setLocalCommissions(commissions) {
   localStorage.setItem(COMMISSION_KEY, JSON.stringify(commissions));
 }
 
+export { getLocalCommissions };
+
 export function addCommission({ amount, percentage = 12, createdAt = new Date().toISOString() }) {
   const user = JSON.parse(localStorage.getItem('user'));
   if (!user || !user.branch) throw new Error('No branch info for commission');
