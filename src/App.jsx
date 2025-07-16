@@ -39,6 +39,7 @@ function Navbar() {
   return (
     <AppBar position="static">
       <Toolbar>
+        <img src="/logo.png" alt="Logo" style={{ height: 40, marginRight: 16 }} />
         <Typography variant="h6" sx={{ flexGrow: 1 }}>
           KBZ Bingo
         </Typography>
