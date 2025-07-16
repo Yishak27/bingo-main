@@ -7,7 +7,7 @@ import CardView from './pages/CardView';
 import Login from './pages/Login';
 import axios from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'https://cho-bingo-api.onrender.com/api';
 
 function Navbar() {
   const navigate = useNavigate();

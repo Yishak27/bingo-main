@@ -28,6 +28,27 @@ export default defineConfig({
           },
         ],
       },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,png,svg,json,mp3}'],
+        runtimeCaching: [
+          {
+            urlPattern: /\/bingo_cards\.json$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'bingo-cards',
+              expiration: { maxEntries: 1, maxAgeSeconds: 60 * 60 * 24 * 30 },
+            },
+          },
+          {
+            urlPattern: /\/audio\/(.*)\.mp3$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'bingo-audio',
+              expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 30 },
+            },
+          },
+        ],
+      },
     }),
   ],
 })
