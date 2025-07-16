@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Box, TextField, Button, Typography, Paper, Container, Alert } from '@mui/material';
 import { login } from '../services/api';
+import sha256 from 'js-sha256';
 
 export default function Login() {
   const [username, setUsername] = useState('');
@@ -12,11 +13,31 @@ export default function Login() {
     e.preventDefault();
     setLoading(true);
     setError('');
+    // Offline login logic
+    if (!navigator.onLine) {
+      const storedHash = localStorage.getItem('offline_login_hash');
+      const storedUser = localStorage.getItem('offline_login_user');
+      const inputHash = sha256(username + ':' + password);
+      if (storedHash && storedUser && storedUser === username && storedHash === inputHash) {
+        // Set fake token and user for offline session
+        localStorage.setItem('token', 'offline-token');
+        localStorage.setItem('user', JSON.stringify({ username, offline: true }));
+        window.location.href = '/';
+        return;
+      } else {
+        setError('Offline login failed. Please connect to the internet to log in at least once.');
+        setLoading(false);
+        return;
+      }
+    }
     try {
       const data = await login(username, password);
       // Store token in localStorage for persistence
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
+      // Store hash for offline login
+      localStorage.setItem('offline_login_hash', sha256(username + ':' + password));
+      localStorage.setItem('offline_login_user', username);
       // Redirect to home or dashboard
       window.location.href = '/';
     } catch (err) {
