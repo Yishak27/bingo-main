@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { Box, TextField, Button, Typography, Paper, Container, Alert } from '@mui/material';
 import { login } from '../services/api';
-import sha256 from 'js-sha256';
+
+// Add hashString helper using browser crypto API
+async function hashString(str) {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(str);
+  const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
 
 export default function Login() {
   const [username, setUsername] = useState('');
@@ -17,7 +24,7 @@ export default function Login() {
     if (!navigator.onLine) {
       const storedHash = localStorage.getItem('offline_login_hash');
       const storedUser = localStorage.getItem('offline_login_user');
-      const inputHash = sha256(username + ':' + password);
+      const inputHash = await hashString(username + ':' + password);
       if (storedHash && storedUser && storedUser === username && storedHash === inputHash) {
         // Set fake token and user for offline session
         localStorage.setItem('token', 'offline-token');
@@ -36,7 +43,8 @@ export default function Login() {
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
       // Store hash for offline login
-      localStorage.setItem('offline_login_hash', sha256(username + ':' + password));
+      const loginHash = await hashString(username + ':' + password);
+      localStorage.setItem('offline_login_hash', loginHash);
       localStorage.setItem('offline_login_user', username);
       // Redirect to home or dashboard
       window.location.href = '/';
