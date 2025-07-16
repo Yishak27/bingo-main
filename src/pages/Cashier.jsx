@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Box, Typography, Button, Stack, Grid, Chip, TextField, Paper, CircularProgress, Card, CardContent, Divider } from '@mui/material';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { getBingoCard } from '../utils';
 import CasinoIcon from '@mui/icons-material/Casino';
 import VolumeUpIcon from '@mui/icons-material/VolumeUp';
@@ -71,6 +71,7 @@ function getBingoLetter(number) {
 
 export default function Cashier() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [registeredCards, setRegisteredCards] = useState(() => location.state?.cards || []);
   const [betAmount, setBetAmount] = useState(() => location.state?.betAmount || null);
   const [calledNumbers, setCalledNumbers] = useState([]);
@@ -247,7 +248,7 @@ export default function Cashier() {
       // Optionally clear called numbers from localStorage (uncomment if you want a true reset)
       // localStorage.removeItem('bingo_called_numbers');
     };
-  }, []);
+  }, [navigate]);
   // Audio playback effect (triggered by the latest called number)
   useEffect(() => {
     const latestNumber = calledNumbers[calledNumbers.length - 1];

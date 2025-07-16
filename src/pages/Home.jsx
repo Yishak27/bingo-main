@@ -177,7 +177,21 @@ export default function Home() {
     } catch (e) {
       // Optionally show error or log
     }
-    navigate('/cashier', { state: { cards, betAmount: parseFloat(betAmount), winningPattern } });
+    localStorage.removeItem('bingo_cards'); // Clear registered cards
+    setCards([]); // Clear cards from state
+    setBetAmount(''); // Clear bet amount
+    setBetLocked(false); // Unlock bet
+    setPreviewCard(null); // Clear preview
+    setError(''); // Clear error
+    Swal.fire({
+      icon: 'success',
+      title: 'New Game Started!',
+      text: 'You can now register new cards.',
+      confirmButtonColor: '#3085d6',
+      timer: 1200,
+      showConfirmButton: false
+    });
+    navigate('/home');
   };
 
   return (
