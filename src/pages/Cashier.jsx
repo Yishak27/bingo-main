@@ -474,7 +474,7 @@ export default function Cashier() {
   };
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', py: 0, mt: 4 }}>
-      <Card sx={{ width: '90vw', maxWidth: 1350, mx: 'auto', boxShadow: 8, borderRadius: 4, p: 2, mb: 4 }}>
+      <Card sx={{ width: '94vw', maxWidth: 1400, mx: 'auto', boxShadow: 8, borderRadius: 4, p: 2, mb: 4 }}>
         <CardContent>
           {/* Control Buttons Row (now at the very top) */}
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center" sx={{ mb: 2, flexWrap: 'wrap' }}>
@@ -545,7 +545,7 @@ export default function Cashier() {
               )}
             </Box>
             {/* Called Numbers Right */}
-            <Box sx={{ width: { xs: '100%', md: '70%' }, bgcolor: '#fff', borderRadius: 4, boxShadow: 2, p: 2, minHeight: 300 }}>
+            <Box sx={{ width: { xs: '100%', md: '100%' }, minWidth: 900, bgcolor: '#fff', borderRadius: 4, boxShadow: 2, p: 2, minHeight: 300 }}>
               <Typography variant="h6" color="text.secondary" sx={{ mb: 2 }}>Called Numbers:</Typography>
               {/* BINGO Rows */}
               {[
@@ -557,20 +557,20 @@ export default function Cashier() {
               ].map(({ letter, range }) => (
                 <Box key={letter} sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                   <Typography variant="subtitle1" fontWeight={700} color="primary.main" sx={{ width: 32, minWidth: 32, textAlign: 'center', mr: 1 }}>{letter}</Typography>
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                  <Box sx={{ display: 'flex', flexWrap: 'nowrap', gap: 1.2 }}>
                     {Array.from({ length: range[1] - range[0] + 1 }, (_, i) => range[0] + i).map(n => (
                       <Chip
                         key={n}
                         label={n}
                         color={calledNumbers.includes(n) ? 'success' : 'default'}
                         sx={{
-                          width: 54,
-                          height: 54,
+                          width: 56,
+                          height: 56,
                           justifyContent: 'center',
                           alignItems: 'center',
                           display: 'flex',
                           fontWeight: 700,
-                          fontSize: 20,
+                          fontSize: 24,
                           borderRadius: '50%',
                           boxShadow: calledNumbers.includes(n) ? 4 : 1,
                           transition: 'box-shadow 0.2s',
