@@ -45,7 +45,7 @@ function Navbar({ visible, onToggle }) {
       <Toolbar>
         <img src="/logo.png" alt="Logo" style={{ height: 40, marginRight: 16 }} />
         <Typography variant="h6" sx={{ flexGrow: 1 }}>
-          KBZ Bingo
+          Chombe Bingo
         </Typography>
         <Button color="inherit" component={Link} to="/home">Home</Button>
         {/* <Button color="inherit" component={Link} to="/cashier">Cashier</Button> */}
