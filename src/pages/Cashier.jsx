@@ -473,8 +473,8 @@ export default function Cashier() {
     one_column: 'One Column',
   };
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', py: 0 }}>
-      <Card sx={{ width: '96vw', maxWidth: 1350, mx: 'auto', boxShadow: 8, borderRadius: 4, p: 2, mb: 4 }}>
+    <Box sx={{ minHeight: '100vh', bgcolor: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', py: 0, mt: 4 }}>
+      <Card sx={{ width: '90vw', maxWidth: 1350, mx: 'auto', boxShadow: 8, borderRadius: 4, p: 2, mb: 4 }}>
         <CardContent>
           {/* Control Buttons Row (now at the very top) */}
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center" sx={{ mb: 2, flexWrap: 'wrap' }}>
@@ -505,7 +505,7 @@ export default function Cashier() {
               value={callInterval}
               onChange={e => setCallInterval(Number(e.target.value))}
               SelectProps={{ native: true }}
-              sx={{ width: 120, borderRadius: 2 }}
+              sx={{ width: 80, borderRadius: 2, mt: 2 }}
               disabled={autoCallActive}
             >
               {SPEED_OPTIONS.map(opt => (
