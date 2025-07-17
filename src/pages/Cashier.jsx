@@ -180,6 +180,7 @@ export default function Cashier() {
   const [errorDialogOpen, setErrorDialogOpen] = useState(false);
   const [errorDialogMsg, setErrorDialogMsg] = useState("");
   const autoCallCancelledRef = useRef(false);
+  const winnerAudioRef = useRef(null);
 
   // Save cards to localStorage for reloads
   useEffect(() => {
@@ -399,6 +400,16 @@ export default function Cashier() {
     setWinnerResult(isWinner ? 'WINNER!' : 'Not a winner');
     setWinnerDialogOpen(true);
     setShowConfetti(isWinner);
+    // Play winner.mp3 if winner
+    if (isWinner) {
+      if (winnerAudioRef.current) {
+        winnerAudioRef.current.pause();
+        winnerAudioRef.current.currentTime = 0;
+      }
+      const audio = new window.Audio('/audio/winner.mp3');
+      winnerAudioRef.current = audio;
+      audio.play();
+    }
   };
   // Winning amount calculation
   const totalBet = betAmount && registeredCards.length > 0 ? parseFloat(betAmount) * registeredCards.length : 0;
@@ -614,7 +625,7 @@ export default function Cashier() {
         </CardContent>
       </Card>
       {/* Winner Popup Dialog */}
-      <Dialog open={winnerDialogOpen} onClose={() => { setWinnerDialogOpen(false); setShowConfetti(false); }} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: 4, overflow: 'visible', background: winnerResult === 'WINNER!' ? 'linear-gradient(135deg, #fffbe7 0%, #ffe082 100%)' : '#fff', maxHeight: 600 } }}>
+      <Dialog open={winnerDialogOpen} onClose={() => { setWinnerDialogOpen(false); setShowConfetti(false); if (winnerAudioRef.current) { winnerAudioRef.current.pause(); winnerAudioRef.current.currentTime = 0; } }} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: 4, overflow: 'visible', background: winnerResult === 'WINNER!' ? 'linear-gradient(135deg, #fffbe7 0%, #ffe082 100%)' : '#fff', maxHeight: 600 } }}>
         {/* Fullscreen Confetti Animation */}
         {showConfetti && (
           <Box sx={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', zIndex: 1400, pointerEvents: 'none' }}>
