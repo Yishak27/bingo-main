@@ -4,22 +4,115 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { getBingoCard } from '../utils';
 import CasinoIcon from '@mui/icons-material/Casino';
 import VolumeUpIcon from '@mui/icons-material/VolumeUp';
+import Dialog from '@mui/material/Dialog';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
+import Confetti from 'react-confetti';
+import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
+import { keyframes } from '@mui/system';
 
 function getAllNumbers() {
   return Array.from({ length: 75 }, (_, i) => i + 1);
 }
 
-function checkWin(card, calledNumbers) {
+function checkWin(card, calledNumbers, pattern) {
   if (!card) return false;
   const marked = card.map(row => row.map(num => num === 0 || calledNumbers.includes(num)));
-  for (let r = 0; r < 5; r++) if (marked[r].every(Boolean)) return true;
-  for (let c = 0; c < 5; c++) if (marked.every(row => row[c])) return true;
-  if ([0,1,2,3,4].every(i => marked[i][i])) return true;
-  if ([0,1,2,3,4].every(i => marked[i][4-i])) return true;
+  // Helper functions
+  const isRowMarked = r => marked[r].every(Boolean);
+  const isColMarked = c => marked.every(row => row[c]);
+  const isMainDiag = [0,1,2,3,4].every(i => marked[i][i]);
+  const isAntiDiag = [0,1,2,3,4].every(i => marked[i][4-i]);
+  if (pattern === 'one_line') {
+    for (let r = 0; r < 5; r++) if (isRowMarked(r)) return true;
+    for (let c = 0; c < 5; c++) if (isColMarked(c)) return true;
+    if (isMainDiag || isAntiDiag) return true;
+    return false;
+  }
+  if (pattern === 'two_line') {
+    let lines = 0;
+    for (let r = 0; r < 5; r++) if (isRowMarked(r)) lines++;
+    for (let c = 0; c < 5; c++) if (isColMarked(c)) lines++;
+    if (isMainDiag) lines++;
+    if (isAntiDiag) lines++;
+    return lines >= 2;
+  }
+  if (pattern === 'diagonal') {
+    return isMainDiag || isAntiDiag;
+  }
+  if (pattern === 'one_row') {
+    for (let r = 0; r < 5; r++) if (isRowMarked(r)) return true;
+    return false;
+  }
+  if (pattern === 'one_column') {
+    for (let c = 0; c < 5; c++) if (isColMarked(c)) return true;
+    return false;
+  }
+  // fallback: default to one_line
+  for (let r = 0; r < 5; r++) if (isRowMarked(r)) return true;
+  for (let c = 0; c < 5; c++) if (isColMarked(c)) return true;
+  if (isMainDiag || isAntiDiag) return true;
   return false;
 }
 
-function BingoCard({ card, calledNumbers, highlightWin }) {
+// Returns all winning lines (rows, cols, diags) for highlighting based on pattern
+function getWinningLines(card, calledNumbers, pattern) {
+  if (!card) return [];
+  const marked = card.map(row => row.map(num => num === 0 || calledNumbers.includes(num)));
+  const lines = [];
+  // Helper functions
+  const isRowMarked = r => marked[r].every(Boolean);
+  const isColMarked = c => marked.every(row => row[c]);
+  const isMainDiag = [0,1,2,3,4].every(i => marked[i][i]);
+  const isAntiDiag = [0,1,2,3,4].every(i => marked[i][4-i]);
+  if (pattern === 'one_line') {
+    for (let r = 0; r < 5; r++) if (isRowMarked(r)) lines.push({ type: 'row', index: r });
+    for (let c = 0; c < 5; c++) if (isColMarked(c)) lines.push({ type: 'col', index: c });
+    if (isMainDiag) lines.push({ type: 'diag', index: 0 });
+    if (isAntiDiag) lines.push({ type: 'diag', index: 1 });
+    // Only highlight the first found line
+    return lines.length > 0 ? [lines[0]] : [];
+  }
+  if (pattern === 'two_line') {
+    for (let r = 0; r < 5; r++) if (isRowMarked(r)) lines.push({ type: 'row', index: r });
+    for (let c = 0; c < 5; c++) if (isColMarked(c)) lines.push({ type: 'col', index: c });
+    if (isMainDiag) lines.push({ type: 'diag', index: 0 });
+    if (isAntiDiag) lines.push({ type: 'diag', index: 1 });
+    // Highlight all lines if at least two
+    return lines.length >= 2 ? lines : [];
+  }
+  if (pattern === 'diagonal') {
+    if (isMainDiag) lines.push({ type: 'diag', index: 0 });
+    if (isAntiDiag) lines.push({ type: 'diag', index: 1 });
+    return lines;
+  }
+  if (pattern === 'one_row') {
+    for (let r = 0; r < 5; r++) if (isRowMarked(r)) lines.push({ type: 'row', index: r });
+    // Only highlight the first found row
+    return lines.length > 0 ? [lines[0]] : [];
+  }
+  if (pattern === 'one_column') {
+    for (let c = 0; c < 5; c++) if (isColMarked(c)) lines.push({ type: 'col', index: c });
+    // Only highlight the first found column
+    return lines.length > 0 ? [lines[0]] : [];
+  }
+  // fallback: one_line
+  for (let r = 0; r < 5; r++) if (isRowMarked(r)) lines.push({ type: 'row', index: r });
+  for (let c = 0; c < 5; c++) if (isColMarked(c)) lines.push({ type: 'col', index: c });
+  if (isMainDiag) lines.push({ type: 'diag', index: 0 });
+  if (isAntiDiag) lines.push({ type: 'diag', index: 1 });
+  return lines.length > 0 ? [lines[0]] : [];
+}
+
+// Add keyframes for winning animation
+const winPulse = keyframes`
+  0% { box-shadow: 0 0 0 0 #ffd70088; }
+  50% { box-shadow: 0 0 16px 8px #ffd700cc; }
+  100% { box-shadow: 0 0 0 0 #ffd70088; }
+`;
+
+// In BingoCard, update to support multiple winning lines
+function BingoCard({ card, calledNumbers, highlightWin, winningLines = [] }) {
   if (!card) return null;
   const marked = card.map(row => row.map(num => num === 0 || calledNumbers.includes(num)));
   return (
@@ -28,6 +121,15 @@ function BingoCard({ card, calledNumbers, highlightWin }) {
         row.map((num, c) => {
           const isFree = r === 2 && c === 2;
           const isMarked = marked[r][c];
+          let isWinningCell = false;
+          if (highlightWin && winningLines && winningLines.length > 0) {
+            for (const line of winningLines) {
+              if (line.type === 'row' && line.index === r) isWinningCell = true;
+              if (line.type === 'col' && line.index === c) isWinningCell = true;
+              if (line.type === 'diag' && line.index === 0 && r === c) isWinningCell = true;
+              if (line.type === 'diag' && line.index === 1 && r + c === 4) isWinningCell = true;
+            }
+          }
           return (
             <Paper
               key={`${r}-${c}`}
@@ -36,11 +138,13 @@ function BingoCard({ card, calledNumbers, highlightWin }) {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                bgcolor: isFree ? 'error.main' : isMarked ? '#a5d6a7' : 'background.paper',
+                bgcolor: isFree ? 'error.main' : isWinningCell ? '#ffd700' : isMarked ? '#a5d6a7' : 'background.paper',
                 color: isFree ? 'white' : 'text.primary',
                 fontWeight: isFree ? 'bold' : 'normal',
                 border: isMarked ? '2px solid #43a047' : '1px solid #ccc',
                 fontSize: 16,
+                animation: isWinningCell ? `${winPulse} 1.2s infinite` : 'none',
+                zIndex: isWinningCell ? 2 : 1,
               }}
               elevation={isMarked ? 4 : 1}
             >
@@ -69,11 +173,25 @@ function getBingoLetter(number) {
   return '';
 }
 
+// Add fade-in animation for dialog content
+const fadeIn = keyframes`
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+`;
+
+// Custom drawShape for larger confetti
+function drawBigConfetti(ctx) {
+  ctx.beginPath();
+  ctx.arc(0, 0, 12, 0, 2 * Math.PI);
+  ctx.fill();
+}
+
 export default function Cashier() {
   const location = useLocation();
   const navigate = useNavigate();
   const [registeredCards, setRegisteredCards] = useState(() => location.state?.cards || []);
   const [betAmount, setBetAmount] = useState(() => location.state?.betAmount || null);
+  const winningPattern = location.state?.winningPattern || 'one_line';
   const [calledNumbers, setCalledNumbers] = useState([]);
   const calledNumbersRef = useRef([]);
   const intervalRef = useRef(null);
@@ -93,6 +211,11 @@ export default function Cashier() {
   const [audioPlaying, setAudioPlaying] = useState(false);
   const prevNumberRef = useRef(null);
   const [isAutoCalling, setIsAutoCalling] = useState(false);
+  const [winnerDialogOpen, setWinnerDialogOpen] = useState(false);
+  const [showConfetti, setShowConfetti] = useState(false);
+  const [errorDialogOpen, setErrorDialogOpen] = useState(false);
+  const [errorDialogMsg, setErrorDialogMsg] = useState("");
+  const autoCallCancelledRef = useRef(false);
 
   // Save cards to localStorage for reloads
   useEffect(() => {
@@ -131,6 +254,7 @@ export default function Cashier() {
   const [autoCallActive, setAutoCallActive] = useState(false);
   const autoCallActiveRef = useRef(false);
   const autoCallPaused = useRef(false);
+  const autoCallTimeoutRef = useRef(null);
 
   useEffect(() => {
     autoCallActiveRef.current = autoCallActive;
@@ -151,9 +275,10 @@ export default function Cashier() {
     console.log('Calling number:', next);
     // Play audio and wait for it to finish
     await playAudioForNumber(next);
+    if (autoCallCancelledRef.current) return;
     // If auto-calling is still active and not paused, call the next number
     if (autoCallActiveRef.current && !autoCallPaused.current) {
-      setTimeout(() => {
+      autoCallTimeoutRef.current = setTimeout(() => {
         callNextNumber();
       }, callInterval);
     }
@@ -185,6 +310,7 @@ export default function Cashier() {
 
   const startAutoCalling = () => {
     if (autoCallActive) return;
+    autoCallCancelledRef.current = false;
     setAutoCallActive(true);
     setIsCalling(true);
     autoCallPaused.current = false;
@@ -210,6 +336,11 @@ export default function Cashier() {
     autoCallPaused.current = false;
     setIsCalling(false);
     setAutoCallActive(false);
+    if (autoCallTimeoutRef.current) {
+      clearTimeout(autoCallTimeoutRef.current);
+      autoCallTimeoutRef.current = null;
+    }
+    autoCallCancelledRef.current = true;
   };
 
   const handleManualCall = async () => {
@@ -234,6 +365,10 @@ export default function Cashier() {
       // Stop all timers/intervals
       if (timerRef.current) clearInterval(timerRef.current);
       if (intervalRef.current) clearInterval(intervalRef.current);
+      if (autoCallTimeoutRef.current) {
+        clearTimeout(autoCallTimeoutRef.current);
+        autoCallTimeoutRef.current = null;
+      }
       // Stop audio
       if (audioRef.current) {
         audioRef.current.pause();
@@ -245,8 +380,9 @@ export default function Cashier() {
       setAutoCallActive(false);
       autoCallActiveRef.current = false;
       autoCallPaused.current = false;
-      // Optionally clear called numbers from localStorage (uncomment if you want a true reset)
-      // localStorage.removeItem('bingo_called_numbers');
+      autoCallCancelledRef.current = true;
+      // Always clear called numbers from localStorage when leaving Cashier
+      localStorage.removeItem('bingo_called_numbers');
     };
   }, [navigate]);
   // Audio playback effect (triggered by the latest called number)
@@ -278,11 +414,27 @@ export default function Cashier() {
     if (isNaN(num) || num < 1 || num > 400) {
       setWinnerResult('Enter a valid card number (1-400)');
       setWinnerCard(null);
+      setWinnerDialogOpen(false);
+      setShowConfetti(false);
+      setErrorDialogMsg('Enter a valid card number (1-400)');
+      setErrorDialogOpen(true);
+      return;
+    }
+    if (!registeredCards.includes(num)) {
+      setWinnerResult('Not registered');
+      setWinnerCard(null);
+      setWinnerDialogOpen(false);
+      setShowConfetti(false);
+      setErrorDialogMsg('This card is not registered for the current game.');
+      setErrorDialogOpen(true);
       return;
     }
     const card = await getBingoCard(num);
     setWinnerCard(card);
-    setWinnerResult(checkWin(card, calledNumbers) ? 'WINNER!' : 'Not a winner');
+    const isWinner = checkWin(card, calledNumbers, winningPattern);
+    setWinnerResult(isWinner ? 'WINNER!' : 'Not a winner');
+    setWinnerDialogOpen(true);
+    setShowConfetti(isWinner);
   };
   // Winning amount calculation
   const totalBet = betAmount && registeredCards.length > 0 ? parseFloat(betAmount) * registeredCards.length : 0;
@@ -309,36 +461,22 @@ export default function Cashier() {
     setRegisteredCards([]);
     setBetAmount(null);
     localStorage.removeItem('bingo_cards');
-    // Optionally clear called numbers from localStorage
-    // localStorage.removeItem('bingo_called_numbers');
+    localStorage.removeItem('bingo_called_numbers');
     navigate('/home');
+  };
+  // Map for winning pattern labels
+  const WINNING_PATTERN_LABELS = {
+    one_line: 'One Line',
+    two_line: 'Two Line',
+    diagonal: 'Diagonal',
+    one_row: 'One Row',
+    one_column: 'One Column',
   };
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', py: 0 }}>
-      <Card sx={{ width: '90vw', maxWidth: 1200, mx: 'auto', boxShadow: 8, borderRadius: 4, p: 2, mb: 4 }}>
+      <Card sx={{ width: '96vw', maxWidth: 1350, mx: 'auto', boxShadow: 8, borderRadius: 4, p: 2, mb: 4 }}>
         <CardContent>
-          <Stack direction="row" alignItems="center" spacing={2} sx={{ mb: 2 }}>
-            <CasinoIcon sx={{ fontSize: 40, color: 'primary.main' }} />
-            <Typography variant="h4" fontWeight={700} color="primary.main">Cashier Control Panel</Typography>
-          </Stack>
-          <Divider sx={{ mb: 3 }} />
-          {/* Prize Calculation */}
-          {betAmount && registeredCards.length > 0 && (
-            <Card sx={{ mb: 4, bgcolor: '#f9fafb', borderRadius: 3, boxShadow: 2, p: 3, maxWidth: 400, mx: 'auto' }}>
-              <Typography variant="h5" sx={{ fontWeight: 'bold', color: 'primary.main', mb: 1 }}>
-                Prize Calculation
-              </Typography>
-              <Typography variant="subtitle1" sx={{ fontSize: 20, mb: 1 }}>
-                Total Bet: <b>{totalBet.toFixed(2)}</b>
-              </Typography>
-              <Typography variant="subtitle1" sx={{ fontSize: 20, color: 'error.main', mb: 1 }}>
-                Commission (15%): <b>-{commission.toFixed(2)}</b>
-              </Typography>
-              <Typography variant="subtitle1" sx={{ fontSize: 22, color: 'success.main', fontWeight: 'bold', mt: 2 }}>
-                Winning Amount: <b>{winningAmount.toFixed(2)}</b>
-              </Typography>
-            </Card>
-          )}
+          {/* Control Buttons Row (now at the very top) */}
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center" sx={{ mb: 2, flexWrap: 'wrap' }}>
             <Button variant="contained" color="primary" onClick={handleStartGame} disabled={autoCallActive} sx={{ borderRadius: 2, fontWeight: 600, minWidth: 140 }}>
               Start Game
@@ -367,134 +505,213 @@ export default function Cashier() {
               value={callInterval}
               onChange={e => setCallInterval(Number(e.target.value))}
               SelectProps={{ native: true }}
-              sx={{ width: 120, borderRadius: 2, mt: 2 }} // Added margin top
+              sx={{ width: 120, borderRadius: 2 }}
               disabled={autoCallActive}
             >
               {SPEED_OPTIONS.map(opt => (
                 <option key={opt.value} value={opt.value}>{opt.label}</option>
               ))}
             </TextField>
-            {audioLoading && <CircularProgress color="inherit" size={24} sx={{ ml: 2 }} />}
-            {audioPlaying && !audioLoading && <VolumeUpIcon color="success" sx={{ ml: 2, fontSize: 32 }} />}
           </Stack>
-          {/* --- CALLED NUMBER BIG DISPLAY (below buttons) --- */}
-          <Box sx={{
-            width: '90%',
-            maxWidth: 1200,
-            height: '60vh',
-            minHeight: 300,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexDirection: 'column',
-            my: 4,
-            bgcolor: '#fffde7',
-            borderRadius: 4,
-            boxShadow: 6,
-            border: '4px solid #ffb300',
-            mx: 'auto',
-            overflow: 'hidden',
-          }}>
-            <Typography
-              variant="h1"
-              sx={{
-                fontSize: { xs: '13vw', sm: '9vw', md: '7vw' },
-                fontWeight: 900,
-                color: '#ff6f00',
-                textShadow: '2px 4px 12px #ffecb3',
-                mb: calledNumbers.length > 0 ? 2 : 0,
-                letterSpacing: 2,
-                lineHeight: 1.1,
-                wordBreak: 'break-word',
-                overflowWrap: 'break-word',
-                width: '100%',
-                textAlign: 'center',
-              }}
-            >
-              {calledNumbers.length > 0 ? `${getBingoLetter(calledNumbers[calledNumbers.length - 1])}-${calledNumbers[calledNumbers.length - 1]}` : '--'}
-            </Typography>
-            {calledNumbers.length > 0 && (
-              <Typography variant="h5" color="primary" sx={{ fontWeight: 700, letterSpacing: 1, mb: 1 }}>
-                Current Number
+          {/* --- CALLED NUMBER/CALLED NUMBERS ROW (now at the top) --- */}
+          <Box sx={{ width: '100%', display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2, my: 2 }}>
+            {/* Current Number Left */}
+            <Box sx={{ width: { xs: '100%', md: '22%' }, minWidth: 180, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', bgcolor: '#fffde7', borderRadius: 4, boxShadow: 6, border: '4px solid #ffb300', p: 2, mb: { xs: 2, md: 0 } }}>
+              <Typography
+                variant="h1"
+                sx={{
+                  fontSize: { xs: '13vw', sm: '9vw', md: '7vw' },
+                  fontWeight: 900,
+                  color: '#ff6f00',
+                  textShadow: '2px 4px 12px #ffecb3',
+                  mb: calledNumbers.length > 0 ? 2 : 0,
+                  letterSpacing: 2,
+                  lineHeight: 1.1,
+                  wordBreak: 'break-word',
+                  overflowWrap: 'break-word',
+                  width: '100%',
+                  textAlign: 'center',
+                }}
+              >
+                {calledNumbers.length > 0 ? `${getBingoLetter(calledNumbers[calledNumbers.length - 1])}-${calledNumbers[calledNumbers.length - 1]}` : '--'}
               </Typography>
-            )}
-            {calledNumbers.length > 0 && (
-              <Typography variant="subtitle1" color="text.secondary">Total called: {calledNumbers.length} / 75</Typography>
-            )}
-          </Box>
-          {/* --- END CALLED NUMBER BIG DISPLAY --- */}
-          <Box sx={{ mb: 4 }}>
-            <Typography variant="h6" color="text.secondary">Called Numbers:</Typography>
-            <Grid container spacing={1} sx={{ mt: 1 }}>
-              {getAllNumbers().map(n => (
-                <Grid item xs={2} sm={1} key={n}>
-                  <Chip
-                    label={n}
-                    color={calledNumbers.includes(n) ? 'success' : 'default'}
-                    sx={{
-                      width: 56,
-                      height: 56,
-                      justifyContent: 'center',
-                      alignItems: 'center',
-                      display: 'flex',
-                      fontWeight: 700,
-                      fontSize: 22,
-                      borderRadius: '50%',
-                      boxShadow: calledNumbers.includes(n) ? 4 : 1,
-                      transition: 'box-shadow 0.2s',
-                      backgroundColor: calledNumbers.includes(n) ? '#43a047' : '#fff',
-                      color: calledNumbers.includes(n) ? '#fff' : '#333',
-                      border: calledNumbers.includes(n) ? '2px solid #388e3c' : '1px solid #ccc',
-                      p: 0,
-                    }}
-                  />
-                </Grid>
+              {calledNumbers.length > 0 && (
+                <Typography variant="h5" color="primary" sx={{ fontWeight: 700, letterSpacing: 1, mb: 1, textAlign: 'center' }}>
+                  Current Number
+                </Typography>
+              )}
+              {calledNumbers.length > 0 && (
+                <Typography variant="subtitle1" color="text.secondary" sx={{ textAlign: 'center' }}>Total called: {calledNumbers.length} / 75</Typography>
+              )}
+            </Box>
+            {/* Called Numbers Right */}
+            <Box sx={{ width: { xs: '100%', md: '70%' }, bgcolor: '#fff', borderRadius: 4, boxShadow: 2, p: 2, minHeight: 300 }}>
+              <Typography variant="h6" color="text.secondary" sx={{ mb: 2 }}>Called Numbers:</Typography>
+              {/* BINGO Rows */}
+              {[
+                { letter: 'B', range: [1, 15] },
+                { letter: 'I', range: [16, 30] },
+                { letter: 'N', range: [31, 45] },
+                { letter: 'G', range: [46, 60] },
+                { letter: 'O', range: [61, 75] },
+              ].map(({ letter, range }) => (
+                <Box key={letter} sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                  <Typography variant="subtitle1" fontWeight={700} color="primary.main" sx={{ width: 32, minWidth: 32, textAlign: 'center', mr: 1 }}>{letter}</Typography>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                    {Array.from({ length: range[1] - range[0] + 1 }, (_, i) => range[0] + i).map(n => (
+                      <Chip
+                        key={n}
+                        label={n}
+                        color={calledNumbers.includes(n) ? 'success' : 'default'}
+                        sx={{
+                          width: 54,
+                          height: 54,
+                          justifyContent: 'center',
+                          alignItems: 'center',
+                          display: 'flex',
+                          fontWeight: 700,
+                          fontSize: 20,
+                          borderRadius: '50%',
+                          boxShadow: calledNumbers.includes(n) ? 4 : 1,
+                          transition: 'box-shadow 0.2s',
+                          backgroundColor: calledNumbers.includes(n) ? '#43a047' : '#fff',
+                          color: calledNumbers.includes(n) ? '#fff' : '#333',
+                          border: calledNumbers.includes(n) ? '2px solid #388e3c' : '1px solid #ccc',
+                          p: 0,
+                        }}
+                      />
+                    ))}
+                  </Box>
+                </Box>
               ))}
-            </Grid>
+            </Box>
           </Box>
-          <Box sx={{ mb: 4 }}>
-            <Typography variant="h6" color="text.secondary">Registered Cards:</Typography>
-            {loadingCards ? <CircularProgress sx={{ m: 2 }} /> : (
-              <Grid container spacing={2}>
-                {registeredCards.map(num => (
-                  <Grid item xs={12} sm={6} md={4} lg={3} key={num}>
-                    <Card sx={{ bgcolor: '#212121', color: '#fff', p: 3, borderRadius: 2, textAlign: 'center', fontWeight: 'bold', fontSize: 28, boxShadow: 3, mb: 2 }}>
-                      Card #{num}
-                    </Card>
-                  </Grid>
-                ))}
-              </Grid>
+          {/* --- END CALLED NUMBER/CALLED NUMBERS ROW --- */}
+
+          <Stack direction="row" alignItems="center" spacing={2} sx={{ mb: 2 }}>
+            <CasinoIcon sx={{ fontSize: 40, color: 'primary.main' }} />
+            <Typography variant="h6" fontWeight={700} color="primary.main" sx={{ fontSize: 20 }}>Cashier Control Panel</Typography>
+          </Stack>
+          <Divider sx={{ mb: 3 }} />
+          {/* Unified Row: Prize Calculation, Registered Cards, Winner Check */}
+          <Box sx={{ width: '100%', display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2, mb: 4 }}>
+          {/* Prize Calculation */}
+          {betAmount && registeredCards.length > 0 && (
+              <Card sx={{ bgcolor: '#f9fafb', borderRadius: 3, boxShadow: 2, p: 3, minWidth: 260, flex: 1 }}>
+                <Typography variant="h6" sx={{ fontWeight: 'bold', color: 'primary.main', mb: 1, fontSize: 18 }}>
+                  Prize Calculation
+                </Typography>
+                <Typography variant="subtitle2" sx={{ fontSize: 13, mb: 1, color: 'primary.main' }}>
+                  Winning Pattern: <b>{WINNING_PATTERN_LABELS[winningPattern] || winningPattern}</b>
+                </Typography>
+                <Typography variant="subtitle2" sx={{ fontSize: 13, mb: 1 }}>
+                  Bet Amount: <b>{betAmount}</b>
+                </Typography>
+                <Typography variant="subtitle2" sx={{ fontSize: 13, mb: 1 }}>
+                  Total Bet: <b>{totalBet.toFixed(2)}</b>
+                </Typography>
+                <Typography variant="subtitle2" sx={{ fontSize: 13, color: 'success.main', fontWeight: 'bold', mt: 2 }}>
+                  Winning Amount: <b>{winningAmount.toFixed(2)}</b>
+                </Typography>
+              </Card>
             )}
-            {betAmount !== null && (
-              <Typography variant="subtitle1" sx={{ mt: 2, color: 'primary.main', fontWeight: 'bold' }}>
-                Bet Amount: {betAmount}
-              </Typography>
-            )}
-          </Box>
-          <Box sx={{ mb: 4 }}>
-            <Typography variant="h6" color="text.secondary">Winner Check</Typography>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center" sx={{ mt: 1 }}>
-              <TextField
-                label="Enter Card Number"
-                value={winnerInput}
-                onChange={e => setWinnerInput(e.target.value.replace(/[^0-9]/g, ''))}
-                type="number"
-                InputProps={{ inputProps: { min: 1, max: 400 } }}
-                sx={{ width: 200, borderRadius: 2 }}
-              />
-              <Button variant="contained" color="primary" onClick={handleWinnerCheck} sx={{ borderRadius: 2, fontWeight: 600 }}>
-                Check Winner
-              </Button>
-            </Stack>
-            {winnerResult && <Typography sx={{ mt: 2 }} color={winnerResult === 'WINNER!' ? 'success.main' : 'error'}>{winnerResult}</Typography>}
-            {winnerCard && (
-              <Box sx={{ mt: 2 }}>
-                <BingoCard card={winnerCard} calledNumbers={calledNumbers} highlightWin={winnerResult === 'WINNER!'} />
-              </Box>
-            )}
+            {/* Registered Cards */}
+            <Box sx={{ flex: 2, bgcolor: '#fff', borderRadius: 4, boxShadow: 2, p: 2, minWidth: 220 }}>
+              <Typography variant="subtitle1" color="text.secondary" sx={{ fontSize: 16 }}>Registered Carttelas:</Typography>
+              {loadingCards ? <CircularProgress sx={{ m: 2 }} /> : (
+                <Grid container spacing={2}>
+                  {registeredCards.map(num => (
+                    <Grid item xs={12} sm={6} md={4} lg={3} key={num}>
+                        <Card sx={{ bgcolor: '#212121', color: '#fff', p: 0.5, borderRadius: 2, textAlign: 'center', fontWeight: 'bold', fontSize: 12, boxShadow: 3, mb: 1, width: 80, mx: 'auto' }}>
+                         Carttela - {num}
+                        </Card>
+                    </Grid>
+                  ))}
+                </Grid>
+              )}
+            </Box>
+            {/* Winner Check */}
+            <Box sx={{ flex: 1, bgcolor: '#fff', borderRadius: 4, boxShadow: 2, p: 2, minWidth: 220 }}>
+              <Typography variant="subtitle1" color="text.secondary" sx={{ fontSize: 16 }}>Winner Check</Typography>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center" sx={{ mt: 1 }}>
+                <TextField
+                  label="Enter Card Number"
+                  value={winnerInput}
+                  onChange={e => setWinnerInput(e.target.value.replace(/[^0-9]/g, ''))}
+                  type="number"
+                  InputProps={{ inputProps: { min: 1, max: 400 } }}
+                  sx={{ width: 200, borderRadius: 2 }}
+                />
+                <Button variant="contained" color="primary" onClick={handleWinnerCheck} sx={{ borderRadius: 2, fontWeight: 600, fontSize: 14 }}>
+                  Check Winner
+                </Button>
+              </Stack>
+              {/* Remove inline winnerResult/winnerCard display here */}
+            </Box>
           </Box>
         </CardContent>
       </Card>
+      {/* Winner Popup Dialog */}
+      <Dialog open={winnerDialogOpen} onClose={() => { setWinnerDialogOpen(false); setShowConfetti(false); }} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: 4, overflow: 'visible', background: winnerResult === 'WINNER!' ? 'linear-gradient(135deg, #fffbe7 0%, #ffe082 100%)' : '#fff', maxHeight: 600 } }}>
+        {/* Fullscreen Confetti Animation */}
+        {showConfetti && (
+          <Box sx={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', zIndex: 1400, pointerEvents: 'none' }}>
+            <Confetti
+              width={window.innerWidth}
+              height={window.innerHeight}
+              numberOfPieces={500}
+              recycle={false}
+              gravity={0.35}
+              initialVelocityY={30}
+              confettiSource={{ x: 0, y: 0, w: window.innerWidth, h: 0 }}
+              confettiColors={["#FFD700", "#FFB300", "#43a047", "#1976d2", "#fffde7"]}
+              drawShape={drawBigConfetti}
+            />
+          </Box>
+        )}
+        <DialogContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 320, position: 'relative', animation: `${fadeIn} 0.5s`, overflow: 'visible' }}>
+          {showConfetti && <Confetti width={window.innerWidth} height={window.innerHeight} numberOfPieces={250} recycle={false} gravity={0.25} initialVelocityY={20} />}
+          {winnerResult === 'WINNER!' && (
+            <EmojiEventsIcon sx={{ fontSize: 64, color: '#ffb300', mb: 1, mt: -2, filter: 'drop-shadow(0 4px 12px #ffecb3)' }} />
+          )}
+          <Typography variant="h3" color={winnerResult === 'WINNER!' ? 'success.main' : 'error'} sx={{ mb: 2, fontWeight: 900, textAlign: 'center', letterSpacing: 2, textShadow: winnerResult === 'WINNER!' ? '0 2px 12px #ffe082' : 'none' }}>
+            {winnerResult}
+          </Typography>
+          {winnerCard && (
+            <Box sx={{ mt: 2, animation: winnerResult === 'WINNER!' ? `${fadeIn} 0.7s` : 'none', boxShadow: winnerResult === 'WINNER!' ? 6 : 1, borderRadius: 3, bgcolor: winnerResult === 'WINNER!' ? '#fffde7' : 'transparent', p: 2, minWidth: 280 }}>
+              {/* Card number at top */}
+              <Typography variant="subtitle1" sx={{ textAlign: 'center', fontWeight: 700, color: 'primary.main', mb: 1, fontSize: 18 }}>
+                Carttela - {winnerInput}
+              </Typography>
+              {/* BINGO Letters as balls above the card grid */}
+              <Box sx={{ display: 'flex', justifyContent: 'center', mb: 1, gap: 1 }}>
+                {['B', 'I', 'N', 'G', 'O'].map((letter, idx) => (
+                  <Box key={letter} sx={{
+                    width: 38, height: 38, borderRadius: '50%', bgcolor: '#1976d2', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 22, boxShadow: 3, mx: 0.5
+                  }}>{letter}</Box>
+                ))}
+              </Box>
+              <BingoCard card={winnerCard} calledNumbers={calledNumbers} highlightWin={winnerResult === 'WINNER!'} winningLines={winnerResult === 'WINNER!' ? getWinningLines(winnerCard, calledNumbers, winningPattern) : []} />
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ justifyContent: 'center', pb: 2 }}>
+          <Button onClick={() => { setWinnerDialogOpen(false); setShowConfetti(false); }} variant="contained" color="primary" sx={{ fontWeight: 700, px: 4, py: 1, borderRadius: 3 }}>
+            Close
+          </Button>
+        </DialogActions>
+      </Dialog>
+      {/* Error Dialog for unregistered card or invalid input */}
+      <Dialog open={errorDialogOpen} onClose={() => setErrorDialogOpen(false)} maxWidth="xs" fullWidth>
+        <DialogContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 120 }}>
+          <Typography variant="h5" color="error" sx={{ mb: 2, fontWeight: 700, textAlign: 'center' }}>
+            {errorDialogMsg}
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ justifyContent: 'center' }}>
+          <Button onClick={() => setErrorDialogOpen(false)} variant="contained" color="primary">Close</Button>
+        </DialogActions>
+      </Dialog>
       <Box component="footer" sx={{ width: '100%', py: 2, bgcolor: '#f5f5f5', textAlign: 'center', mt: 2, fontSize: 16, color: 'text.secondary' }}>
         All rights reserved. Contact: +251993676861
       </Box>

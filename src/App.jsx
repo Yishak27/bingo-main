@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { Routes, Route, Outlet, Navigate, Link, useNavigate } from 'react-router-dom';
-import { AppBar, Toolbar, Typography, Container, Box, Button } from '@mui/material';
+import { AppBar, Toolbar, Typography, Container, Box, Button, IconButton } from '@mui/material';
 import Home from './pages/Home';
 import Cashier from './pages/Cashier';
 import CardView from './pages/CardView';
 import Login from './pages/Login';
 import axios from 'axios';
 import Commissions from './pages/Commissions';
+import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://cho-bingo-api.onrender.com/api';
 
-function Navbar() {
+function Navbar({ visible, onToggle }) {
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem('user'));
   const [branchName, setBranchName] = useState('');
@@ -37,6 +39,7 @@ function Navbar() {
     localStorage.removeItem('user');
     navigate('/login');
   };
+  if (!visible) return null;
   return (
     <AppBar position="static">
       <Toolbar>
@@ -45,7 +48,7 @@ function Navbar() {
           KBZ Bingo
         </Typography>
         <Button color="inherit" component={Link} to="/home">Home</Button>
-        <Button color="inherit" component={Link} to="/cashier">Cashier</Button>
+        {/* <Button color="inherit" component={Link} to="/cashier">Cashier</Button> */}
         <Button color="inherit" component={Link} to="/commissions">Commissions</Button>
         {user && (
           <Box sx={{ display: 'flex', alignItems: 'center', ml: 2 }}>
@@ -55,15 +58,26 @@ function Navbar() {
             <Button color="inherit" onClick={handleLogout}>Logout</Button>
           </Box>
         )}
+        <IconButton color="inherit" onClick={onToggle} sx={{ ml: 2 }}>
+          <KeyboardArrowUpIcon />
+        </IconButton>
       </Toolbar>
     </AppBar>
   );
 }
 
 function Layout() {
+  const [navbarVisible, setNavbarVisible] = useState(true);
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: '#f5f5f5' }}>
-      <Navbar />
+      <Navbar visible={navbarVisible} onToggle={() => setNavbarVisible(false)} />
+      {!navbarVisible && (
+        <Box sx={{ position: 'fixed', top: 0, left: 0, width: '100vw', zIndex: 1300, display: 'flex', justifyContent: 'flex-end', pt: 1, pr: 16 }}>
+          <IconButton color="primary" onClick={() => setNavbarVisible(true)} sx={{ bgcolor: '#fff', borderRadius: 2, boxShadow: 2, mr: 1 }}>
+            <KeyboardArrowDownIcon />
+          </IconButton>
+        </Box>
+      )}
       <Container maxWidth={false} disableGutters sx={{ px: 0, width: '100vw' }}>
         <Outlet />
       </Container>

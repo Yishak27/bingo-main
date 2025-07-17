@@ -10,12 +10,11 @@ import { MenuItem, Select, InputLabel, FormControl } from '@mui/material';
 import { addCommission, syncCommissions, getBranchTotalCommission } from '../services/commissionService';
 
 const WINNING_PATTERNS = [
-  { value: 'any_row_or_column', label: 'Any Row or Any Column' },
-  { value: 'any_row', label: 'Any Row' },
-  { value: 'any_column', label: 'Any Column' },
+  { value: 'one_line', label: 'One Line' },
+  { value: 'two_line', label: 'Two Line' },
   { value: 'diagonal', label: 'Diagonal' },
-  { value: 'four_corners', label: 'Four Corners' },
-  { value: 'blackout', label: 'Full Card (Blackout)' },
+  { value: 'one_row', label: 'One Row' },
+  { value: 'one_column', label: 'One Column' },
 ];
 
 function BingoCard({ card }) {
@@ -182,7 +181,7 @@ export default function Home() {
         <CardContent sx={{ width: '100%', maxWidth: '100vw' }}>
           <Stack direction="row" alignItems="center" spacing={2} sx={{ mb: 2 }}>
             <CasinoIcon sx={{ fontSize: 40, color: 'primary.main' }} />
-            <Typography variant="h4" fontWeight={700} color="primary.main">Register Player Cards</Typography>
+            <Typography variant="h4" fontWeight={700} color="primary.main">Register Player Carttelas</Typography>
           </Stack>
           <Divider sx={{ mb: 3 }} />
           <FormControl sx={{ minWidth: 200, mb: 2 }}>
@@ -223,10 +222,10 @@ export default function Home() {
               </Button>
             )}
             <Button variant="contained" color="primary" onClick={handleAdd} disabled={!isBetValid} sx={{ borderRadius: 2, fontWeight: 600 }}>
-              Add Card
+              Add Carttela
             </Button>
             <Button variant="outlined" color="secondary" onClick={handlePreview} disabled={!isBetValid} sx={{ borderRadius: 2, fontWeight: 600 }}>
-              Preview Card
+              Preview Carttela
             </Button>
           </Stack>
           {error && <Typography color="error" sx={{ mb: 2 }}>{error}</Typography>}
@@ -244,7 +243,7 @@ export default function Home() {
             </Box>
           )}
           <Box sx={{ mb: 3 }}>
-            <Typography variant="h6" color="text.secondary">Selected Cards</Typography>
+            <Typography variant="h6" color="text.secondary">Selected Carttelas</Typography>
             <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', mt: 1 }}>
               {cards.map(num => (
                 <Chip key={num} label={num} onDelete={() => handleRemove(num)} color="success" sx={{ fontWeight: 600, fontSize: 16, borderRadius: 2, boxShadow: 1, m: 0.5 }} />
