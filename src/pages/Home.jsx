@@ -12,9 +12,7 @@ import { addCommission, syncCommissions, getBranchTotalCommission } from '../ser
 const WINNING_PATTERNS = [
   { value: 'one_line', label: 'One Line' },
   { value: 'two_line', label: 'Two Line' },
-  { value: 'diagonal', label: 'Diagonal' },
-  { value: 'one_row', label: 'One Row' },
-  { value: 'one_column', label: 'One Column' },
+  { value: 'three_line', label: 'Three Line' },
 ];
 
 function BingoCard({ card }) {

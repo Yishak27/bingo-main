@@ -15,6 +15,7 @@ function getAllNumbers() {
   return Array.from({ length: 75 }, (_, i) => i + 1);
 }
 
+// Add four corners and cross (corners of free) logic
 function checkWin(card, calledNumbers, pattern) {
   if (!card) return false;
   const marked = card.map(row => row.map(num => num === 0 || calledNumbers.includes(num)));
@@ -23,39 +24,24 @@ function checkWin(card, calledNumbers, pattern) {
   const isColMarked = c => marked.every(row => row[c]);
   const isMainDiag = [0,1,2,3,4].every(i => marked[i][i]);
   const isAntiDiag = [0,1,2,3,4].every(i => marked[i][4-i]);
-  if (pattern === 'one_line') {
-    for (let r = 0; r < 5; r++) if (isRowMarked(r)) return true;
-    for (let c = 0; c < 5; c++) if (isColMarked(c)) return true;
-    if (isMainDiag || isAntiDiag) return true;
-    return false;
-  }
-  if (pattern === 'two_line') {
-    let lines = 0;
-    for (let r = 0; r < 5; r++) if (isRowMarked(r)) lines++;
-    for (let c = 0; c < 5; c++) if (isColMarked(c)) lines++;
-    if (isMainDiag) lines++;
-    if (isAntiDiag) lines++;
-    return lines >= 2;
-  }
-  if (pattern === 'diagonal') {
-    return isMainDiag || isAntiDiag;
-  }
-  if (pattern === 'one_row') {
-    for (let r = 0; r < 5; r++) if (isRowMarked(r)) return true;
-    return false;
-  }
-  if (pattern === 'one_column') {
-    for (let c = 0; c < 5; c++) if (isColMarked(c)) return true;
-    return false;
-  }
-  // fallback: default to one_line
-  for (let r = 0; r < 5; r++) if (isRowMarked(r)) return true;
-  for (let c = 0; c < 5; c++) if (isColMarked(c)) return true;
-  if (isMainDiag || isAntiDiag) return true;
+  const isFourCorners = marked[0][0] && marked[0][4] && marked[4][0] && marked[4][4];
+  // Cross: four corners of the free space (1,2), (2,1), (2,3), (3,2)
+  const isCross = marked[1][2] && marked[2][1] && marked[2][3] && marked[3][2];
+  let lines = 0;
+  for (let r = 0; r < 5; r++) if (isRowMarked(r)) lines++;
+  for (let c = 0; c < 5; c++) if (isColMarked(c)) lines++;
+  if (isMainDiag) lines++;
+  if (isAntiDiag) lines++;
+  if (isFourCorners) lines++;
+  if (isCross) lines++;
+  if (pattern === 'one_line') return lines >= 1;
+  if (pattern === 'two_line') return lines >= 2;
+  if (pattern === 'three_line') return lines >= 3;
+  // fallback
   return false;
 }
 
-// Returns all winning lines (rows, cols, diags) for highlighting based on pattern
+// Returns all winning lines (rows, cols, diags, corners, cross) for highlighting based on pattern
 function getWinningLines(card, calledNumbers, pattern) {
   if (!card) return [];
   const marked = card.map(row => row.map(num => num === 0 || calledNumbers.includes(num)));
@@ -65,43 +51,18 @@ function getWinningLines(card, calledNumbers, pattern) {
   const isColMarked = c => marked.every(row => row[c]);
   const isMainDiag = [0,1,2,3,4].every(i => marked[i][i]);
   const isAntiDiag = [0,1,2,3,4].every(i => marked[i][4-i]);
-  if (pattern === 'one_line') {
-    for (let r = 0; r < 5; r++) if (isRowMarked(r)) lines.push({ type: 'row', index: r });
-    for (let c = 0; c < 5; c++) if (isColMarked(c)) lines.push({ type: 'col', index: c });
-    if (isMainDiag) lines.push({ type: 'diag', index: 0 });
-    if (isAntiDiag) lines.push({ type: 'diag', index: 1 });
-    // Only highlight the first found line
-    return lines.length > 0 ? [lines[0]] : [];
-  }
-  if (pattern === 'two_line') {
-    for (let r = 0; r < 5; r++) if (isRowMarked(r)) lines.push({ type: 'row', index: r });
-    for (let c = 0; c < 5; c++) if (isColMarked(c)) lines.push({ type: 'col', index: c });
-    if (isMainDiag) lines.push({ type: 'diag', index: 0 });
-    if (isAntiDiag) lines.push({ type: 'diag', index: 1 });
-    // Highlight all lines if at least two
-    return lines.length >= 2 ? lines : [];
-  }
-  if (pattern === 'diagonal') {
-    if (isMainDiag) lines.push({ type: 'diag', index: 0 });
-    if (isAntiDiag) lines.push({ type: 'diag', index: 1 });
-    return lines;
-  }
-  if (pattern === 'one_row') {
-    for (let r = 0; r < 5; r++) if (isRowMarked(r)) lines.push({ type: 'row', index: r });
-    // Only highlight the first found row
-    return lines.length > 0 ? [lines[0]] : [];
-  }
-  if (pattern === 'one_column') {
-    for (let c = 0; c < 5; c++) if (isColMarked(c)) lines.push({ type: 'col', index: c });
-    // Only highlight the first found column
-    return lines.length > 0 ? [lines[0]] : [];
-  }
-  // fallback: one_line
+  const isFourCorners = marked[0][0] && marked[0][4] && marked[4][0] && marked[4][4];
+  const isCross = marked[1][2] && marked[2][1] && marked[2][3] && marked[3][2];
   for (let r = 0; r < 5; r++) if (isRowMarked(r)) lines.push({ type: 'row', index: r });
   for (let c = 0; c < 5; c++) if (isColMarked(c)) lines.push({ type: 'col', index: c });
   if (isMainDiag) lines.push({ type: 'diag', index: 0 });
   if (isAntiDiag) lines.push({ type: 'diag', index: 1 });
-  return lines.length > 0 ? [lines[0]] : [];
+  if (isFourCorners) lines.push({ type: 'corners' });
+  if (isCross) lines.push({ type: 'cross' });
+  if (pattern === 'one_line') return lines.length > 0 ? [lines[0]] : [];
+  if (pattern === 'two_line') return lines.length >= 2 ? lines.slice(0,2) : [];
+  if (pattern === 'three_line') return lines.length >= 3 ? lines.slice(0,3) : [];
+  return [];
 }
 
 // Add keyframes for winning animation
@@ -111,7 +72,7 @@ const winPulse = keyframes`
   100% { box-shadow: 0 0 0 0 #ffd70088; }
 `;
 
-// In BingoCard, update to support multiple winning lines
+// In BingoCard, update to highlight corners and cross
 function BingoCard({ card, calledNumbers, highlightWin, winningLines = [] }) {
   if (!card) return null;
   const marked = card.map(row => row.map(num => num === 0 || calledNumbers.includes(num)));
@@ -128,6 +89,9 @@ function BingoCard({ card, calledNumbers, highlightWin, winningLines = [] }) {
               if (line.type === 'col' && line.index === c) isWinningCell = true;
               if (line.type === 'diag' && line.index === 0 && r === c) isWinningCell = true;
               if (line.type === 'diag' && line.index === 1 && r + c === 4) isWinningCell = true;
+              if (line.type === 'corners' && ((r === 0 && c === 0) || (r === 0 && c === 4) || (r === 4 && c === 0) || (r === 4 && c === 4))) isWinningCell = true;
+              // Only highlight the four numbers around the free space for cross
+              if (line.type === 'cross' && ((r === 1 && c === 2) || (r === 2 && c === 1) || (r === 2 && c === 3) || (r === 3 && c === 2))) isWinningCell = true;
             }
           }
           return (
@@ -468,20 +432,18 @@ export default function Cashier() {
   const WINNING_PATTERN_LABELS = {
     one_line: 'One Line',
     two_line: 'Two Line',
-    diagonal: 'Diagonal',
-    one_row: 'One Row',
-    one_column: 'One Column',
+    three_line: 'Three Line',
   };
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', py: 0, mt: 4 }}>
+    <Box sx={{ minHeight: '100vh', bgcolor: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', py: 0, mt: 2 }}>
       <Card sx={{ width: '94vw', maxWidth: 1400, mx: 'auto', boxShadow: 8, borderRadius: 4, p: 2, mb: 4 }}>
         <CardContent>
           {/* Control Buttons Row (now at the very top) */}
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center" sx={{ mb: 2, flexWrap: 'wrap' }}>
-            <Button variant="contained" color="primary" onClick={handleStartGame} disabled={autoCallActive} sx={{ borderRadius: 2, fontWeight: 600, minWidth: 140 }}>
-              Start Game
+            <Button variant="contained" color="primary" onClick={() => { handleStartGame(); window.location.reload(); }} disabled={autoCallActive} sx={{ borderRadius: 2, fontWeight: 600, minWidth: 140 }}>
+              Reset Game
             </Button>
-            <Button variant="outlined" color="warning" onClick={handleNewGame} sx={{ borderRadius: 2, fontWeight: 600, minWidth: 140 }}>
+            <Button variant="outlined" color="warning" onClick={() => { handleNewGame(); window.location.reload(); }} sx={{ borderRadius: 2, fontWeight: 600, minWidth: 140 }}>
               New Game
             </Button>
             <Button variant="contained" color="success" onClick={startAutoCalling} disabled={autoCallActive || calledNumbers.length >= 75} sx={{ borderRadius: 2, fontWeight: 600, minWidth: 140 }}>
