@@ -10,6 +10,7 @@ import DialogActions from '@mui/material/DialogActions';
 import Confetti from 'react-confetti';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import { keyframes } from '@mui/system';
+import { addCommission } from '../services/commissionService';
 
 function getAllNumbers() {
   return Array.from({ length: 75 }, (_, i) => i + 1);
@@ -207,12 +208,36 @@ export default function Cashier() {
       if (!cancelled) {
         setCardsData(data);
         setLoadingCards(false);
+        
+        // Add commission for this game if not already added
+        if (registeredCards.length > 0 && betAmount) {
+          const totalBet = parseFloat(betAmount) * registeredCards.length;
+          const commissionAmount = totalBet * 0.15;
+          
+          // Check if commission for this game was already added
+          const gameId = `${registeredCards.join(',')}-${betAmount}-${Date.now()}`;
+          const existingCommissions = JSON.parse(localStorage.getItem('bingo_commissions') || '[]');
+          const alreadyAdded = existingCommissions.some(c => 
+            c.gameId === gameId || 
+            (c.amount === commissionAmount && c.createdAt && 
+             new Date(c.createdAt).getTime() > Date.now() - 60000) // Within last minute
+          );
+          
+          if (!alreadyAdded) {
+            console.log('Adding commission for game:', { totalBet, commissionAmount, cards: registeredCards });
+            addCommission({ 
+              amount: commissionAmount, 
+              percentage: 15,
+              gameId: gameId
+            });
+          }
+        }
       }
     }
     if (registeredCards.length > 0) loadAll();
     else setCardsData({});
     return () => { cancelled = true; };
-  }, [registeredCards]);
+  }, [registeredCards, betAmount]);
 
   // Remove intervalRef and setInterval-based auto-calling
   // Use audio-synchronized auto-calling
@@ -490,31 +515,64 @@ export default function Cashier() {
           <Box sx={{ width: '100%', display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2, my: 2 }}>
             {/* Current Number Left */}
             <Box sx={{ width: { xs: '100%', md: '22%' }, minWidth: 180, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', bgcolor: '#fffde7', borderRadius: 4, boxShadow: 6, border: '4px solid #ffb300', p: 2, mb: { xs: 2, md: 0 } }}>
-              <Typography
-                variant="h1"
+              <Box
                 sx={{
-                  fontSize: { xs: '13vw', sm: '9vw', md: '7vw' },
-                  fontWeight: 900,
-                  color: '#ff6f00',
-                  textShadow: '2px 4px 12px #ffecb3',
-                  mb: calledNumbers.length > 0 ? 2 : 0,
-                  letterSpacing: 2,
-                  lineHeight: 1.1,
-                  wordBreak: 'break-word',
-                  overflowWrap: 'break-word',
-                  width: '100%',
-                  textAlign: 'center',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: { xs: '32vw', sm: '18vw', md: '12vw' },
+                  height: { xs: '32vw', sm: '18vw', md: '12vw' },
+                  maxWidth: 180,
+                  maxHeight: 180,
+                  minWidth: 100,
+                  minHeight: 100,
+                  border: '2px solid #ffb300',
+                  borderRadius: '50%',
+                  background: '#fff',
+                  mb: 2,
                 }}
               >
-                {calledNumbers.length > 0 ? `${getBingoLetter(calledNumbers[calledNumbers.length - 1])}-${calledNumbers[calledNumbers.length - 1]}` : '--'}
-              </Typography>
-              {calledNumbers.length > 0 && (
+                <Typography
+                  variant="h1"
+                  sx={{
+                    fontSize: { xs: '13vw', sm: '9vw', md: '7vw' },
+                    fontWeight: 900,
+                    color: '#ff6f00',
+                    textShadow: '2px 4px 12px #ffecb3',
+                    letterSpacing: 2,
+                    lineHeight: 1.1,
+                    wordBreak: 'break-word',
+                    overflowWrap: 'break-word',
+                    width: '100%',
+                    textAlign: 'center',
+                  }}
+                >
+                  {calledNumbers.length > 0 ? calledNumbers[calledNumbers.length - 1] : '--'}
+                </Typography>
+              </Box>
+              {/* Remove the Current Number text below the number circle */}
+              {/* {calledNumbers.length > 0 && (
                 <Typography variant="h5" color="primary" sx={{ fontWeight: 700, letterSpacing: 1, mb: 1, textAlign: 'center' }}>
                   Current Number
                 </Typography>
-              )}
+              )} */}
+              {/* Remove duplicate win amount block, only keep the combined block below */}
+              {/* The following block replaces both previous win and total called blocks */}
               {calledNumbers.length > 0 && (
-                <Typography variant="subtitle1" color="text.secondary" sx={{ textAlign: 'center' }}>Total called: {calledNumbers.length} / 75</Typography>
+                <Box sx={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', mt: 1 }}>
+                  <Typography variant="subtitle1" color="text.secondary" sx={{ textAlign: 'center', mb: 0.5 }}>Total called: {calledNumbers.length} / 75</Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', width: '100%' }}>
+                    <Typography variant="subtitle2" color="success.main" sx={{ fontWeight: 700, fontSize: 16, mr: 1, textAlign: 'center' }}>
+                      Win :
+                    </Typography>
+                    <Typography variant="h3" color="success.main" sx={{ fontWeight: 900, fontSize: { xs: 24, sm: 28, md: 34 }, lineHeight: 1, mr: 1, textAlign: 'center' }}>
+                      {winningAmount.toFixed(2)}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500, fontSize: 15, mb: 0.5, textAlign: 'center' }}>
+                      Birr
+                    </Typography>
+                  </Box>
+                </Box>
               )}
             </Box>
             {/* Called Numbers Right */}
@@ -569,25 +627,6 @@ export default function Cashier() {
           {/* Unified Row: Prize Calculation, Registered Cards, Winner Check */}
           <Box sx={{ width: '100%', display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2, mb: 4 }}>
           {/* Prize Calculation */}
-          {betAmount && registeredCards.length > 0 && (
-              <Card sx={{ bgcolor: '#f9fafb', borderRadius: 3, boxShadow: 2, p: 3, minWidth: 260, flex: 1 }}>
-                <Typography variant="h6" sx={{ fontWeight: 'bold', color: 'primary.main', mb: 1, fontSize: 18 }}>
-                  Prize Calculation
-                </Typography>
-                <Typography variant="subtitle2" sx={{ fontSize: 13, mb: 1, color: 'primary.main' }}>
-                  Winning Pattern: <b>{WINNING_PATTERN_LABELS[winningPattern] || winningPattern}</b>
-                </Typography>
-                <Typography variant="subtitle2" sx={{ fontSize: 13, mb: 1 }}>
-                  Bet Amount: <b>{betAmount}</b>
-                </Typography>
-                <Typography variant="subtitle2" sx={{ fontSize: 13, mb: 1 }}>
-                  Total Bet: <b>{totalBet.toFixed(2)}</b>
-                </Typography>
-                <Typography variant="subtitle2" sx={{ fontSize: 13, color: 'success.main', fontWeight: 'bold', mt: 2 }}>
-                  Winning Amount: <b>{winningAmount.toFixed(2)}</b>
-                </Typography>
-              </Card>
-            )}
             {/* Registered Cards */}
             <Box sx={{ flex: 2, bgcolor: '#fff', borderRadius: 4, boxShadow: 2, p: 2, minWidth: 220 }}>
               <Typography variant="subtitle1" color="text.secondary" sx={{ fontSize: 16 }}>Registered Carttelas:</Typography>

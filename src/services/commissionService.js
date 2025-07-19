@@ -18,9 +18,13 @@ function setLocalCommissions(commissions) {
 
 export { getLocalCommissions };
 
-export function addCommission({ amount, percentage = 12, createdAt = new Date().toISOString() }) {
+export function addCommission({ amount, percentage = 15, createdAt = new Date().toISOString() }) {
   const user = JSON.parse(localStorage.getItem('user'));
-  if (!user || !user.branch) throw new Error('No branch info for commission');
+  if (!user || !user.branch) {
+    console.error('No branch info for commission');
+    return;
+  }
+  
   const commission = {
     branch: user.branch,
     amount,
@@ -28,28 +32,98 @@ export function addCommission({ amount, percentage = 12, createdAt = new Date().
     createdAt,
     synced: false,
   };
+  
   const commissions = getLocalCommissions();
   commissions.push(commission);
   setLocalCommissions(commissions);
+  
+  console.log('Commission added to local storage:', commission);
+  
+  // Try to sync immediately if online
+  if (navigator.onLine) {
+    syncCommissions();
+  }
 }
 
 export async function syncCommissions() {
+  if (!navigator.onLine) {
+    console.log('Offline - skipping commission sync');
+    return;
+  }
+  
   const commissions = getLocalCommissions();
   const unsynced = commissions.filter(c => !c.synced);
-  if (unsynced.length === 0) return;
+  
+  if (unsynced.length === 0) {
+    console.log('No unsynced commissions to sync');
+    return;
+  }
+  
+  console.log(`Syncing ${unsynced.length} commissions to backend`);
+  
   const token = localStorage.getItem('token');
+  if (!token) {
+    console.log('No token available for commission sync');
+    return;
+  }
+  
   for (const commission of unsynced) {
     try {
       await axios.post(`${API_URL}/commissions`, commission, {
         headers: { Authorization: `Bearer ${token}` },
       });
       commission.synced = true;
+      console.log('Commission synced successfully:', commission);
     } catch (err) {
+      console.error('Failed to sync commission:', err);
       // If any fail, stop and try again later
       break;
     }
   }
+  
   setLocalCommissions(commissions);
+}
+
+export async function fetchCommissionsFromBackend() {
+  if (!navigator.onLine) {
+    console.log('Offline - using local commissions only');
+    return getLocalCommissions();
+  }
+  
+  const user = JSON.parse(localStorage.getItem('user'));
+  if (!user || !user.branch) {
+    console.log('No user or branch info - using local commissions');
+    return getLocalCommissions();
+  }
+  
+  const token = localStorage.getItem('token');
+  if (!token) {
+    console.log('No token available - using local commissions');
+    return getLocalCommissions();
+  }
+  
+  try {
+    console.log('Fetching commissions from backend for branch:', user.branch);
+    const response = await axios.get(`${API_URL}/commissions/branch/${user.branch}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    
+    const backendCommissions = response.data;
+    console.log('Fetched commissions from backend:', backendCommissions);
+    
+    // Merge with local unsynced commissions
+    const localCommissions = getLocalCommissions();
+    const unsyncedLocal = localCommissions.filter(c => !c.synced);
+    
+    const allCommissions = [...backendCommissions, ...unsyncedLocal];
+    console.log('Combined commissions (backend + local unsynced):', allCommissions);
+    
+    return allCommissions;
+  } catch (err) {
+    console.error('Failed to fetch commissions from backend:', err);
+    console.log('Falling back to local commissions');
+    return getLocalCommissions();
+  }
 }
 
 export function getBranchTotalCommission() {
@@ -59,5 +133,15 @@ export function getBranchTotalCommission() {
   return commissions.filter(c => c.branch === user.branch).reduce((sum, c) => sum + (c.amount || 0), 0);
 }
 
-// Optionally, call syncCommissions on app start and when online
-window.addEventListener('online', syncCommissions); 
+// Sync commissions when coming back online
+window.addEventListener('online', () => {
+  console.log('Back online - syncing commissions');
+  syncCommissions();
+});
+
+// Initial sync on app load if online
+if (navigator.onLine) {
+  setTimeout(() => {
+    syncCommissions();
+  }, 1000);
+} 

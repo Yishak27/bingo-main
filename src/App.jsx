@@ -87,9 +87,18 @@ function Layout() {
 
 function RequireAuth({ children }) {
   const user = JSON.parse(localStorage.getItem('user'));
-  if (!user) {
+  const token = localStorage.getItem('token');
+  
+  // Check if user exists and has a valid token (online or offline)
+  if (!user || !token) {
     return <Navigate to="/login" replace />;
   }
+  
+  // For offline users, make sure they have the offline flag
+  if (user.offline && token !== 'offline-token') {
+    return <Navigate to="/login" replace />;
+  }
+  
   return children;
 }
 
