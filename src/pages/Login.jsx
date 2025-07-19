@@ -39,39 +39,15 @@ export default function Login() {
     e.preventDefault();
     setLoading(true);
     setError('');
-    
-    // Check if we have stored credentials for offline login
-    const hasStoredCredentials = !!(localStorage.getItem('offline_login_hash') && localStorage.getItem('offline_login_user'));
-    
-    // Offline login logic - check if we're offline OR if we have stored credentials and want to use them
-    if (!navigator.onLine || hasStoredCredentials) {
-      const storedHash = localStorage.getItem('offline_login_hash');
-      const storedUser = localStorage.getItem('offline_login_user');
-      const inputHash = await hashString(username + ':' + password);
-      
-      if (storedHash && storedUser && storedUser === username && storedHash === inputHash) {
-        // Set fake token and user for offline session
-        // Try to get the last known user object from localStorage
-        const lastUser = JSON.parse(localStorage.getItem('user') || '{}');
-        localStorage.setItem('token', 'offline-token');
-        localStorage.setItem('user', JSON.stringify({ ...lastUser, username, offline: true }));
-        window.location.href = '/';
-        return;
-      } else {
-        if (!hasStoredCredentials) {
-          setError('No offline credentials found. Please connect to the internet and log in at least once to enable offline access.');
-        } else {
-          setError('Offline login failed. Please check your username and password, or connect to the internet to log in.');
-        }
-        setLoading(false);
-        return;
-      }
-    }
+
+    // Always try online login first
     try {
       const data = await login(username, password);
+      console.log('Login API response:', data);
       // Store token in localStorage for persistence
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
+      console.log('User saved to localStorage:', localStorage.getItem('user'));
       // Store hash for offline login
       const loginHash = await hashString(username + ':' + password);
       localStorage.setItem('offline_login_hash', loginHash);
@@ -79,23 +55,30 @@ export default function Login() {
       // Redirect to home or dashboard
       window.location.href = '/';
     } catch (err) {
-      // If online login fails but we have stored credentials, try offline login
-      if (hasStoredCredentials) {
+      // If online login fails due to network error, try offline login
+      if (!navigator.onLine || (err.message && err.message.includes('Network Error'))) {
         const storedHash = localStorage.getItem('offline_login_hash');
         const storedUser = localStorage.getItem('offline_login_user');
         const inputHash = await hashString(username + ':' + password);
-        
+        // Try to get the last known user object from localStorage
+        const lastUser = JSON.parse(localStorage.getItem('user') || '{}');
         if (storedHash && storedUser && storedUser === username && storedHash === inputHash) {
-          // Set fake token and user for offline session
-          const lastUser = JSON.parse(localStorage.getItem('user') || '{}');
           localStorage.setItem('token', 'offline-token');
           localStorage.setItem('user', JSON.stringify({ ...lastUser, username, offline: true }));
           window.location.href = '/';
           return;
+        } else {
+          if (!storedHash || !storedUser) {
+            setError('No offline credentials found. Please connect to the internet and log in at least once to enable offline access.');
+          } else {
+            setError('Offline login failed. Please check your username and password, or connect to the internet to log in.');
+          }
+          setLoading(false);
+          return;
         }
+      } else {
+        setError(err.response?.data?.msg || 'Login failed');
       }
-      
-      setError(err.response?.data?.msg || 'Login failed. Server may be unreachable.');
     } finally {
       setLoading(false);
     }
