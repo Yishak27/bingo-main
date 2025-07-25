@@ -104,9 +104,9 @@ export default function Login() {
           border: '1px solid #e0e0e0'
         }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 3 }}>
-            <img src="/logo.png" alt="Chombe Bingo Logo" style={{ height: 50, marginRight: 12 }} />
+            <img src="/logo.png" alt="KBZ Bingo Logo" style={{ height: 50, marginRight: 12 }} />
             <Typography component="h1" variant="h4" sx={{ fontWeight: 'bold', color: '#1976d2' }}>
-              Chombe Bingo
+              KBZ Bingo
             </Typography>
           </Box>
           <Typography component="h2" variant="h6" align="center" gutterBottom sx={{ color: '#666', mb: 3 }}>

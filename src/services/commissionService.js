@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { v4 as uuidv4 } from 'uuid';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://cho-bingo-api.onrender.com/api';
 
@@ -6,7 +7,8 @@ const COMMISSION_KEY = 'bingo_commissions';
 
 function getLocalCommissions() {
   try {
-    return JSON.parse(localStorage.getItem(COMMISSION_KEY)) || [];
+    console.log("Amen Testing",JSON.parse(localStorage.getItem(COMMISSION_KEY)) || [])
+    return JSON.parse(localStorage.getItem(COMMISSION_KEY)) || [].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   } catch {
     return [];
   }
@@ -18,27 +20,36 @@ function setLocalCommissions(commissions) {
 
 export { getLocalCommissions };
 
-export function addCommission({ amount, percentage = 15, createdAt = new Date().toISOString() }) {
+export function addCommission({ amount, percentage = 15, createdAt = new Date().toISOString(), id }) {
   const user = JSON.parse(localStorage.getItem('user'));
   if (!user || !user.branch) {
     console.error('No branch info for commission');
     return;
   }
-  
+
+  // Use provided id or generate a new one
+  const commissionId = id || uuidv4();
+
   const commission = {
+    id: commissionId,
     branch: user.branch,
     amount,
     percentage,
     createdAt,
     synced: false,
   };
-  
+
   const commissions = getLocalCommissions();
+  // Prevent duplicate commissions by id
+  if (commissions.some(c => c.id === commission.id)) {
+    console.warn('Duplicate commission detected, not adding:', commission.id);
+    return;
+  }
   commissions.push(commission);
   setLocalCommissions(commissions);
-  
+
   console.log('Commission added to local storage:', commission);
-  
+
   // Try to sync immediately if online
   if (navigator.onLine) {
     syncCommissions();

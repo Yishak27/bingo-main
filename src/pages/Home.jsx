@@ -165,7 +165,7 @@ export default function Home() {
     }
     // Add commission record before navigating
     try {
-      addCommission({ amount: commission, percentage: 12 });
+      addCommission({ amount: commission, percentage: 15 });
       syncCommissions();
     } catch (e) {
       // Optionally show error or log
