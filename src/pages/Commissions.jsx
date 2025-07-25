@@ -36,14 +36,16 @@ export default function Commissions() {
   const loadCommissions = async () => {
     setLoading(true);
     setError('');
-    
+    if (!navigator.onLine) {
+      // Instantly load local commissions if offline
+      setCommissions(getLocalCommissions());
+      setLoading(false);
+      return;
+    }
     try {
       const fetchedCommissions = await fetchCommissionsFromBackend();
       setCommissions(fetchedCommissions);
     } catch (err) {
-      console.error('Error loading commissions:', err);
-      setError('Failed to load commissions. Using local data only.');
-      // Fallback to local commissions
       setCommissions(getLocalCommissions());
     } finally {
       setLoading(false);
@@ -53,7 +55,12 @@ export default function Commissions() {
   // Get all commissions for this branch
   const allCommissions = useMemo(() => {
     if (!user || !user.branch) return [];
-    return commissions.filter(c => c.branch === user.branch);
+    return commissions.filter(c => {
+      if (!c.branch) return false;
+      if (typeof c.branch === 'string') return c.branch === user.branch;
+      if (typeof c.branch === 'object' && c.branch._id) return c.branch._id === user.branch;
+      return false;
+    });
   }, [commissions, user]);
 
   // Filter by date
