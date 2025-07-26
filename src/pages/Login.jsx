@@ -39,35 +39,53 @@ export default function Login() {
     e.preventDefault();
     setLoading(true);
     setError('');
-
-    // Always try online login first
+  
     try {
       const data = await login(username, password);
       console.log('Login API response:', data);
-      // Store token in localStorage for persistence
+  
+      // Store token and full user object including branch
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
-      console.log('User saved to localStorage:', localStorage.getItem('user'));
-      // Store hash for offline login
+  
+      // Store offline login hash + username for offline login
       const loginHash = await hashString(username + ':' + password);
       localStorage.setItem('offline_login_hash', loginHash);
       localStorage.setItem('offline_login_user', username);
-      // Redirect to home or dashboard
+  
+      // Redirect after successful login
       window.location.href = '/';
     } catch (err) {
-      // If online login fails due to network error, try offline login
+      // Offline login fallback as before
       if (!navigator.onLine || (err.message && err.message.includes('Network Error'))) {
         const storedHash = localStorage.getItem('offline_login_hash');
         const storedUser = localStorage.getItem('offline_login_user');
         const inputHash = await hashString(username + ':' + password);
-        // Try to get the last known user object from localStorage
         const lastUser = JSON.parse(localStorage.getItem('user') || '{}');
+  
         if (storedHash && storedUser && storedUser === username && storedHash === inputHash) {
+          // Get lastUser from localStorage or fallback to {}
+          const lastUserRaw = localStorage.getItem('user');
+          let lastUser = {};
+          if (lastUserRaw) {
+            try {
+              lastUser = JSON.parse(lastUserRaw);
+            } catch {}
+          }
+          // Ensure branch is included (fallback to empty string or any default)
+          const branch = lastUser.branch || '';
+        
           localStorage.setItem('token', 'offline-token');
-          localStorage.setItem('user', JSON.stringify({ ...lastUser, username, offline: true }));
+          localStorage.setItem('user', JSON.stringify({ 
+            ...lastUser, 
+            username, 
+            offline: true,
+            branch // important! include branch here
+          }));
           window.location.href = '/';
           return;
-        } else {
+        }
+         else {
           if (!storedHash || !storedUser) {
             setError('No offline credentials found. Please connect to the internet and log in at least once to enable offline access.');
           } else {
@@ -83,6 +101,7 @@ export default function Login() {
       setLoading(false);
     }
   };
+  
 
   return (
     <Container component="main" maxWidth="xs">

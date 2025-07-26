@@ -22,12 +22,12 @@ export { getLocalCommissions };
 
 export function addCommission({ amount, percentage = 15, createdAt = new Date().toISOString(), id }) {
   const user = JSON.parse(localStorage.getItem('user'));
+
   if (!user || !user.branch) {
-    console.error('No branch info for commission');
+    console.warn('⚠️ No user found in localStorage. Cannot store commission.');
     return;
   }
 
-  // Use provided id or generate a new one
   const commissionId = id || uuidv4();
 
   const commission = {
@@ -40,21 +40,18 @@ export function addCommission({ amount, percentage = 15, createdAt = new Date().
   };
 
   const commissions = getLocalCommissions();
-  // Prevent duplicate commissions by id
-  if (commissions.some(c => c.id === commission.id)) {
-    console.warn('Duplicate commission detected, not adding:', commission.id);
-    return;
-  }
+  if (commissions.some(c => c.id === commission.id)) return;
+
   commissions.push(commission);
   setLocalCommissions(commissions);
 
-  console.log('Commission added to local storage:', commission);
+  console.log('✅ Stored commission locally:', commission);
 
-  // Try to sync immediately if online
   if (navigator.onLine) {
     syncCommissions();
   }
 }
+
 
 export async function syncCommissions() {
   if (!navigator.onLine) {

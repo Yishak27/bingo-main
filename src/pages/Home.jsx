@@ -153,7 +153,7 @@ export default function Home() {
     setCards([]); // Clear cards when changing bet amount
   };
 
-  const handleStartGame = () => {
+  const handleStartGame = async () => {
     if (!betAmount || isNaN(parseFloat(betAmount)) || parseFloat(betAmount) <= 0) {
       Swal.fire({
         icon: 'warning',
@@ -163,15 +163,24 @@ export default function Home() {
       });
       return;
     }
-    // Add commission record before navigating
+  
     try {
       addCommission({ amount: commission, percentage: 15 });
-      syncCommissions();
+      await syncCommissions(); // ensures sync if online
     } catch (e) {
-      // Optionally show error or log
+      console.error("❌ Commission sync failed:", e.message);
     }
-    navigate('/cashier', { state: { cards, betAmount: parseFloat(betAmount), winningPattern } });
+  
+    navigate('/cashier', {
+      state: {
+        cards,
+        betAmount: parseFloat(betAmount),
+        winningPattern,
+      },
+    });
   };
+  
+  
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', py: 0, overflowX: 'hidden' }}>
