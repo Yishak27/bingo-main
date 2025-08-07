@@ -301,41 +301,116 @@ export default function Home() {
         <Grid container spacing={{ xs: 2, md: 3 }} justifyContent="center">
           <Grid item xs={12} lg={8} xl={7}>
             <Paper sx={{
-              p: { xs: 3, sm: 4, md: 5 },
+              p: { xs: 3, sm: 4, md: 3 },
               borderRadius: 4,
               bgcolor: 'white',
               boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
               border: '1px solid #e0e0e0'
             }}>
-              {/* Game Settings Section */}
-              <Box sx={{ mb: 4 }}>
-                <Typography
-                  variant="h5"
-                  sx={{
-                    fontWeight: 700,
-                    color: '#333',
-                    mb: 3,
+              <Box sx={{
+                mb: { xs: 4, md: 5 },
+                pb: { xs: 3, md: 4 },
+                borderBottom: '1px solid #f0f0f0'
+              }}>
+                <Box sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  mb: { xs: 3, md: 4 },
+                  pb: 1,
+                  borderBottom: '2px solid #f8f9fa'
+                }}>
+                  {/* <Box sx={{
+                    width: { xs: 36, sm: 40 },
+                    height: { xs: 36, sm: 40 },
+                    bgcolor: '#1976d2',
+                    borderRadius: 2,
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 1
-                  }}
-                >
-                  <Settings sx={{ color: '#1976d2' }} />
-                  Game Settings
-                </Typography>
+                    justifyContent: 'center',
+                    mr: { xs: 2, sm: 3 }
+                  }}>
+                    <Settings sx={{
+                      fontSize: { xs: 20, sm: 24 },
+                      color: 'white'
+                    }} />
+                  </Box> */}
+                  <Box>
+                    <Typography
+                      variant={isMobile ? "h6" : "h5"}
+                      sx={{
+                        fontWeight: 700,
+                        color: '#333',
+                        fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
+                        lineHeight: 1.2,
+                        mb: 0.5
+                      }}
+                    >
+                      Game Settings
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: '#666',
+                        fontSize: { xs: '0.8rem', sm: '0.875rem' }
+                      }}
+                    >
+                      Configure your game preferences
+                    </Typography>
+                  </Box>
+                </Box>
 
-                <Grid container spacing={2}>
-                  <Grid item xs={12} sm={6} md={4}>
+                <Grid spacing={{ xs: 6, sm: 6, md:6 }}>
+                  <Grid item xs={12} sm={12} md={12}>
+                    <Box sx={{ mb: 1 }}>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          fontWeight: 600,
+                          color: '#333',
+                          mb: 1,
+                          fontSize: { xs: '0.875rem', sm: '0.9rem' }
+                        }}
+                      >
+                        Winning Pattern
+                      </Typography>
+                    </Box>
                     <FormControl fullWidth>
-                      <InputLabel>Winning Pattern</InputLabel>
                       <Select
                         value={winningPattern}
-                        label="Winning Pattern"
                         onChange={e => setWinningPattern(e.target.value)}
-                        sx={{ borderRadius: 2 }}
+                        displayEmpty
+                        sx={{
+                          borderRadius: 2,
+                          bgcolor: '#f8f9fa',
+                          '& .MuiOutlinedInput-notchedOutline': {
+                            borderColor: '#e0e0e0',
+                          },
+                          '&:hover .MuiOutlinedInput-notchedOutline': {
+                            borderColor: '#1976d2',
+                          },
+                          '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                            borderColor: '#1976d2',
+                            borderWidth: 2,
+                          },
+                          '& .MuiSelect-select': {
+                            py: { xs: 1.5, sm: 2 },
+                            fontSize: { xs: '0.9rem', sm: '1rem' },
+                            fontWeight: 500
+                          }
+                        }}
                       >
                         {WINNING_PATTERNS.map(opt => (
-                          <MenuItem key={opt.value} value={opt.value}>
+                          <MenuItem
+                            key={opt.value}
+                            value={opt.value}
+                            sx={{
+                              fontSize: { xs: '0.9rem', sm: '1rem' },
+                              py: 1.5,
+                              '&:hover': {
+                                bgcolor: 'rgba(25, 118, 210, 0.08)'
+                              }
+                            }}
+                          >
                             {opt.label}
                           </MenuItem>
                         ))}
@@ -345,28 +420,76 @@ export default function Home() {
                 </Grid>
               </Box>
 
-              <Box sx={{ mb: 4 }}>
-                <Typography
-                  variant="h5"
-                  sx={{
-                    fontWeight: 700,
-                    color: '#333',
-                    mb: 3,
+              <Box sx={{
+                mb: { xs: 4, md: 5 },
+                pb: { xs: 3, md: 4 },
+                borderBottom: '1px solid #f0f0f0'
+              }}>
+                <Box sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  mb: { xs: 3, md: 4 },
+                  pb: 2,
+                  borderBottom: '2px solid #f8f9fa'
+                }}>
+                  {/* <Box sx={{
+                    width: { xs: 36, sm: 40 },
+                    height: { xs: 36, sm: 40 },
+                    bgcolor: '#1976d2',
+                    borderRadius: 2,
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 1
-                  }}
-                >
-                  <Add sx={{ color: '#1976d2' }} />
-                  Register Carttelas
-                </Typography>
+                    justifyContent: 'center',
+                    mr: { xs: 2, sm: 3 }
+                  }}>
+                    <Add sx={{
+                      fontSize: { xs: 20, sm: 24 },
+                      color: 'white'
+                    }} />
+                  </Box> */}
+                  <Box>
+                    <Typography
+                      variant={isMobile ? "h6" : "h5"}
+                      sx={{
+                        fontWeight: 700,
+                        color: '#333',
+                        fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
+                        lineHeight: 1.2,
+                        mb: 0.5
+                      }}
+                    >
+                      Register Carttelas
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: '#666',
+                        fontSize: { xs: '0.8rem', sm: '0.875rem' }
+                      }}
+                    >
+                      Add cards and set your bet amount
+                    </Typography>
+                  </Box>
+                </Box>
 
-                <Grid container spacing={2} alignItems="end">
-                  <Grid item xs={12} sm={6} md={3}>
+                <Grid container spacing={{ xs: 2, sm: 3 }} alignItems="end">
+                  <Grid item xs={12} sm={6} md={4} lg={3}>
+                    <Box sx={{ mb: 1 }}>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          fontWeight: 600,
+                          color: '#333',
+                          mb: 1,
+                          fontSize: { xs: '0.875rem', sm: '0.9rem' }
+                        }}
+                      >
+                        Card Number
+                      </Typography>
+                    </Box>
                     <TextField
                       fullWidth
-                      label="Card Number"
-                      placeholder="1-400"
+                      placeholder="Enter 1-400"
                       value={input}
                       onChange={e => setInput(e.target.value.replace(/[^0-9]/g, ''))}
                       type="number"
@@ -375,18 +498,50 @@ export default function Home() {
                       }}
                       disabled={!isBetValid}
                       sx={{
+                        minWidth: { xs: '100%', sm: 140, md: 160 },
+                        maxWidth: { xs: '100%', sm: 200, md: 220 },
                         '& .MuiOutlinedInput-root': {
                           borderRadius: 2,
-                          bgcolor: 'rgba(248,249,250,0.8)'
+                          bgcolor: !isBetValid ? 'rgba(0,0,0,0.05)' : '#f8f9fa',
+                          '& fieldset': {
+                            borderColor: '#e0e0e0',
+                          },
+                          '&:hover fieldset': {
+                            borderColor: !isBetValid ? '#e0e0e0' : '#1976d2',
+                          },
+                          '&.Mui-focused fieldset': {
+                            borderColor: '#1976d2',
+                            borderWidth: 2,
+                          },
+                          '& input': {
+                            py: { xs: 1.5, sm: 2 },
+                            px: { xs: 1.5, sm: 2 },
+                            fontSize: { xs: '0.9rem', sm: '1rem' },
+                            fontWeight: 500,
+                            textAlign: 'center'
+                          }
                         }
                       }}
                     />
                   </Grid>
 
-                  <Grid item xs={12} sm={6} md={3}>
+                  <Grid item xs={12} sm={6} md={4} lg={3}>
+                    <Box sx={{ mb: 1 }}>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          fontWeight: 600,
+                          color: '#333',
+                          mb: 1,
+                          fontSize: { xs: '0.875rem', sm: '0.9rem' }
+                        }}
+                      >
+                        Bet Amount
+                      </Typography>
+                    </Box>
                     <TextField
                       fullWidth
-                      label="Bet Amount"
+                      placeholder="Enter amount"
                       value={betAmount}
                       onChange={e => setBetAmount(e.target.value.replace(/[^0-9.]/g, ''))}
                       type="number"
@@ -395,9 +550,28 @@ export default function Home() {
                       }}
                       disabled={betLocked}
                       sx={{
+                        minWidth: { xs: '100%', sm: 140, md: 160 },
+                        maxWidth: { xs: '100%', sm: 200, md: 220 },
                         '& .MuiOutlinedInput-root': {
                           borderRadius: 2,
-                          bgcolor: betLocked ? 'rgba(0,0,0,0.05)' : 'rgba(248,249,250,0.8)'
+                          bgcolor: betLocked ? 'rgba(0,0,0,0.05)' : '#f8f9fa',
+                          '& fieldset': {
+                            borderColor: '#e0e0e0',
+                          },
+                          '&:hover fieldset': {
+                            borderColor: betLocked ? '#e0e0e0' : '#1976d2',
+                          },
+                          '&.Mui-focused fieldset': {
+                            borderColor: '#1976d2',
+                            borderWidth: 2,
+                          },
+                          '& input': {
+                            py: { xs: 1.5, sm: 2 },
+                            px: { xs: 1.5, sm: 2 },
+                            fontSize: { xs: '0.9rem', sm: '1rem' },
+                            fontWeight: 500,
+                            textAlign: 'center'
+                          }
                         }
                       }}
                     />
@@ -408,12 +582,19 @@ export default function Home() {
                       <Button
                         fullWidth
                         variant="outlined"
-                        color="warning"
                         onClick={handleChangeBet}
                         sx={{
                           borderRadius: 2,
                           textTransform: 'none',
-                          fontWeight: 600
+                          fontWeight: 600,
+                          py: { xs: 1.5, sm: 2 },
+                          fontSize: { xs: '0.875rem', sm: '0.9rem' },
+                          color: '#ed6c02',
+                          borderColor: '#ed6c02',
+                          '&:hover': {
+                            borderColor: '#d57c00',
+                            bgcolor: 'rgba(237, 108, 2, 0.04)'
+                          }
                         }}
                       >
                         Change Bet
@@ -432,7 +613,15 @@ export default function Home() {
                         borderRadius: 2,
                         fontWeight: 600,
                         textTransform: 'none',
-                        py: 1.5
+                        py: { xs: 1.5, sm: 2 },
+                        fontSize: { xs: '0.875rem', sm: '0.9rem' },
+                        bgcolor: '#1976d2',
+                        '&:hover': {
+                          bgcolor: '#1565c0'
+                        },
+                        '&:disabled': {
+                          bgcolor: '#ccc'
+                        }
                       }}
                     >
                       Add Card
@@ -450,7 +639,19 @@ export default function Home() {
                         borderRadius: 2,
                         fontWeight: 600,
                         textTransform: 'none',
-                        py: 1.5
+                        py: { xs: 1.5, sm: 2 },
+                        fontSize: { xs: '0.875rem', sm: '0.9rem' },
+                        color: '#666',
+                        borderColor: '#e0e0e0',
+                        '&:hover': {
+                          borderColor: '#1976d2',
+                          color: '#1976d2',
+                          bgcolor: 'rgba(25, 118, 210, 0.04)'
+                        },
+                        '&:disabled': {
+                          color: '#ccc',
+                          borderColor: '#f0f0f0'
+                        }
                       }}
                     >
                       Preview
@@ -459,18 +660,22 @@ export default function Home() {
                 </Grid>
 
                 {error && (
-                  <Typography
-                    color="error"
-                    sx={{
-                      mt: 2,
-                      p: 2,
-                      bgcolor: 'rgba(244,67,54,0.1)',
-                      borderRadius: 2,
-                      border: '1px solid rgba(244,67,54,0.2)'
-                    }}
-                  >
-                    {error}
-                  </Typography>
+                  <Box sx={{ mt: 3 }}>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: '#d32f2f',
+                        p: 2,
+                        bgcolor: 'rgba(211, 47, 47, 0.08)',
+                        borderRadius: 2,
+                        border: '1px solid rgba(211, 47, 47, 0.2)',
+                        fontSize: { xs: '0.875rem', sm: '0.9rem' },
+                        fontWeight: 500
+                      }}
+                    >
+                      {error}
+                    </Typography>
+                  </Box>
                 )}
               </Box>
 
