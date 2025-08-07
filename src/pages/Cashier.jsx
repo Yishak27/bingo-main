@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Box, Typography, Button, Stack, Grid, Chip, TextField, Paper, CircularProgress, Card, CardContent, Divider } from '@mui/material';
+import { Box, Typography, Button, Stack, Grid, Chip, TextField, Paper, CircularProgress, Card, CardContent, Divider, Container, useTheme, useMediaQuery } from '@mui/material';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { getBingoCard } from '../utils';
 import CasinoIcon from '@mui/icons-material/Casino';
@@ -11,6 +11,15 @@ import Confetti from 'react-confetti';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import { keyframes } from '@mui/system';
 import { addCommission } from '../services/commissionService';
+import {
+  PlayArrow,
+  Pause,
+  Stop,
+  Refresh,
+  Home as HomeIcon,
+  Speed,
+  CheckCircle
+} from '@mui/icons-material';
 
 function getAllNumbers() {
   return Array.from({ length: 75 }, (_, i) => i + 1);
@@ -23,8 +32,8 @@ function checkWin(card, calledNumbers, pattern) {
   // Helper functions
   const isRowMarked = r => marked[r].every(Boolean);
   const isColMarked = c => marked.every(row => row[c]);
-  const isMainDiag = [0,1,2,3,4].every(i => marked[i][i]);
-  const isAntiDiag = [0,1,2,3,4].every(i => marked[i][4-i]);
+  const isMainDiag = [0, 1, 2, 3, 4].every(i => marked[i][i]);
+  const isAntiDiag = [0, 1, 2, 3, 4].every(i => marked[i][4 - i]);
   const isFourCorners = marked[0][0] && marked[0][4] && marked[4][0] && marked[4][4];
   // Cross: four corners of the free space (1,2), (2,1), (2,3), (3,2)
   const isCross = marked[1][2] && marked[2][1] && marked[2][3] && marked[3][2];
@@ -50,8 +59,8 @@ function getWinningLines(card, calledNumbers, pattern) {
   // Helper functions
   const isRowMarked = r => marked[r].every(Boolean);
   const isColMarked = c => marked.every(row => row[c]);
-  const isMainDiag = [0,1,2,3,4].every(i => marked[i][i]);
-  const isAntiDiag = [0,1,2,3,4].every(i => marked[i][4-i]);
+  const isMainDiag = [0, 1, 2, 3, 4].every(i => marked[i][i]);
+  const isAntiDiag = [0, 1, 2, 3, 4].every(i => marked[i][4 - i]);
   const isFourCorners = marked[0][0] && marked[0][4] && marked[4][0] && marked[4][4];
   const isCross = marked[1][2] && marked[2][1] && marked[2][3] && marked[3][2];
   for (let r = 0; r < 5; r++) if (isRowMarked(r)) lines.push({ type: 'row', index: r });
@@ -61,8 +70,8 @@ function getWinningLines(card, calledNumbers, pattern) {
   if (isFourCorners) lines.push({ type: 'corners' });
   if (isCross) lines.push({ type: 'cross' });
   if (pattern === 'one_line') return lines.length > 0 ? [lines[0]] : [];
-  if (pattern === 'two_line') return lines.length >= 2 ? lines.slice(0,2) : [];
-  if (pattern === 'three_line') return lines.length >= 3 ? lines.slice(0,3) : [];
+  if (pattern === 'two_line') return lines.length >= 2 ? lines.slice(0, 2) : [];
+  if (pattern === 'three_line') return lines.length >= 3 ? lines.slice(0, 3) : [];
   return [];
 }
 
@@ -154,6 +163,10 @@ function drawBigConfetti(ctx) {
 export default function Cashier() {
   const location = useLocation();
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const isSmallMobile = useMediaQuery(theme.breakpoints.down('sm'));
+
   const [registeredCards, setRegisteredCards] = useState(() => location.state?.cards || []);
   const [betAmount, setBetAmount] = useState(() => location.state?.betAmount || null);
   const winningPattern = location.state?.winningPattern || 'one_line';
@@ -208,25 +221,25 @@ export default function Cashier() {
       if (!cancelled) {
         setCardsData(data);
         setLoadingCards(false);
-        
+
         // Add commission for this game if not already added
         if (registeredCards.length > 0 && betAmount) {
           const totalBet = parseFloat(betAmount) * registeredCards.length;
           const commissionAmount = totalBet * 0.15;
-          
+
           // Check if commission for this game was already added
           const gameId = `${registeredCards.join(',')}-${betAmount}-${Date.now()}`;
           const existingCommissions = JSON.parse(localStorage.getItem('bingo_commissions') || '[]');
-          const alreadyAdded = existingCommissions.some(c => 
-            c.gameId === gameId || 
-            (c.amount === commissionAmount && c.createdAt && 
-             new Date(c.createdAt).getTime() > Date.now() - 60000) // Within last minute
+          const alreadyAdded = existingCommissions.some(c =>
+            c.gameId === gameId ||
+            (c.amount === commissionAmount && c.createdAt &&
+              new Date(c.createdAt).getTime() > Date.now() - 60000) // Within last minute
           );
-          
+
           if (!alreadyAdded) {
             console.log('Adding commission for game:', { totalBet, commissionAmount, cards: registeredCards });
-            addCommission({ 
-              amount: commissionAmount, 
+            addCommission({
+              amount: commissionAmount,
               percentage: 15,
               gameId: gameId
             });
@@ -464,269 +477,429 @@ export default function Cashier() {
     localStorage.removeItem('bingo_called_numbers');
     navigate('/home');
   };
-  // Map for winning pattern labels
   const WINNING_PATTERN_LABELS = {
     one_line: 'One Line',
     two_line: 'Two Line',
     three_line: 'Three Line',
   };
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', py: 0, mt: 2 }}>
-      <Card sx={{ width: '94vw', maxWidth: 1400, mx: 'auto', boxShadow: 8, borderRadius: 4, p: 2, mb: 4 }}>
-        <CardContent>
-          {/* Control Buttons Row (now at the very top) */}
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center" sx={{ mb: 2, flexWrap: 'wrap' }}>
-            <Button variant="contained" color="primary" onClick={() => { handleStartGame(); window.location.reload(); }} disabled={autoCallActive} sx={{ borderRadius: 2, fontWeight: 600, minWidth: 140 }}>
-              Reset Game
-            </Button>
-            <Button variant="outlined" color="warning" onClick={() => { handleNewGame(); window.location.reload(); }} sx={{ borderRadius: 2, fontWeight: 600, minWidth: 140 }}>
-              New Game
-            </Button>
-            <Button variant="contained" color="success" onClick={startAutoCalling} disabled={autoCallActive || calledNumbers.length >= 75} sx={{ borderRadius: 2, fontWeight: 600, minWidth: 140 }}>
-              Start Auto Call
-            </Button>
-            <Button variant="contained" color="warning" onClick={pauseAutoCalling} disabled={!autoCallActive} sx={{ borderRadius: 2, fontWeight: 600, minWidth: 140 }}>
-              Pause
-            </Button>
-            <Button variant="contained" color="info" onClick={resumeAutoCalling} disabled={autoCallActive || !autoCallPaused.current} sx={{ borderRadius: 2, fontWeight: 600, minWidth: 140 }}>
-              Resume
-            </Button>
-            <Button variant="contained" color="error" onClick={stopAutoCalling} disabled={!autoCallActive && !autoCallPaused.current} sx={{ borderRadius: 2, fontWeight: 600, minWidth: 140 }}>
-              Stop
-            </Button>
-            <Button variant="outlined" color="secondary" onClick={handleManualCall} disabled={autoCallActive || calledNumbers.length >= 75} sx={{ borderRadius: 2, fontWeight: 600, minWidth: 140 }}>
-              Call Next (Manual)
-            </Button>
-            <TextField
-              select
-              label="Speed"
-              value={callInterval}
-              onChange={e => setCallInterval(Number(e.target.value))}
-              SelectProps={{ native: true }}
-              sx={{ width: 80, borderRadius: 2, mt: 2 }}
-              disabled={autoCallActive}
-            >
-              {SPEED_OPTIONS.map(opt => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
-              ))}
-            </TextField>
-          </Stack>
-          {/* --- CALLED NUMBER/CALLED NUMBERS ROW (now at the top) --- */}
-          <Box sx={{ width: '100%', display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2, my: 2 }}>
-            {/* Current Number Left */}
-            <Box sx={{ width: { xs: '100%', md: '22%' }, minWidth: 180, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', bgcolor: '#fffde7', borderRadius: 4, boxShadow: 6, border: '4px solid #ffb300', p: 2, mb: { xs: 2, md: 0 } }}>
-              <Box
+    <Box sx={{
+      minHeight: '100vh',
+      bgcolor: '#f8f9fa',
+      py: { xs: 2, md: 3 },
+      overflowX: 'hidden'
+    }}>
+      <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 3 } }}>      
+        <Paper sx={{
+          p: { xs: 2, sm: 3, md: 4 },
+          borderRadius: 4,
+          bgcolor: 'white',
+          boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+          border: '1px solid #e0e0e0',
+          mb: { xs: 2, md: 3 }
+        }}>
+          {/* <Typography
+            variant="h6"
+            sx={{
+              fontWeight: 700,
+              color: '#333',
+              mb: { xs: 2, md: 3 },
+              fontSize: { xs: '1.1rem', sm: '1.25rem' }
+            }}
+          >
+            Game Controls
+          </Typography> */}
+
+          <Grid container spacing={{ xs: 1.5, sm: 2 }} alignItems="center">
+            <Grid item xs={6} sm={4} md={3} lg={2}>
+              <Button
+                fullWidth
+                variant="contained"
+                startIcon={<Refresh />}
+                onClick={() => { handleStartGame(); window.location.reload(); }}
+                disabled={autoCallActive}
                 sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: { xs: '32vw', sm: '18vw', md: '12vw' },
-                  height: { xs: '32vw', sm: '18vw', md: '12vw' },
-                  maxWidth: 180,
-                  maxHeight: 180,
-                  minWidth: 100,
-                  minHeight: 100,
-                  border: '2px solid #ffb300',
-                  borderRadius: '50%',
-                  background: '#fff',
-                  mb: 2,
+                  borderRadius: 2,
+                  fontWeight: 600,
+                  py: { xs: 1, sm: 1.5 },
+                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                  textTransform: 'none',
+                  bgcolor: '#1976d2',
+                  '&:hover': { bgcolor: '#1565c0' }
                 }}
               >
-                <Typography
-                  variant="h1"
+                Reset Game
+              </Button>
+            </Grid>
+
+            <Grid item xs={6} sm={4} md={3} lg={2}>
+              <Button
+                fullWidth
+                variant="outlined"
+                startIcon={<HomeIcon />}
+                onClick={() => { handleNewGame(); window.location.reload(); }}
+                sx={{
+                  borderRadius: 2,
+                  fontWeight: 600,
+                  py: { xs: 1, sm: 1.5 },
+                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                  textTransform: 'none',
+                  color: '#ed6c02',
+                  borderColor: '#ed6c02',
+                  '&:hover': {
+                    borderColor: '#d57c00',
+                    bgcolor: 'rgba(237, 108, 2, 0.04)'
+                  }
+                }}
+              >
+                New Game
+              </Button>
+            </Grid>
+
+            <Grid item xs={6} sm={4} md={3} lg={2}>
+              <Button
+                fullWidth
+                variant="contained"
+                startIcon={<PlayArrow />}
+                onClick={startAutoCalling}
+                disabled={autoCallActive || calledNumbers.length >= 75}
+                sx={{
+                  borderRadius: 2,
+                  fontWeight: 600,
+                  py: { xs: 1, sm: 1.5 },
+                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                  textTransform: 'none',
+                  bgcolor: '#4caf50',
+                  '&:hover': { bgcolor: '#388e3c' }
+                }}
+              >
+                Start Auto
+              </Button>
+            </Grid>
+
+            <Grid item xs={6} sm={4} md={3} lg={2}>
+              <Button
+                fullWidth
+                variant="contained"
+                startIcon={<Pause />}
+                onClick={pauseAutoCalling}
+                disabled={!autoCallActive}
+                sx={{
+                  borderRadius: 2,
+                  fontWeight: 600,
+                  py: { xs: 1, sm: 1.5 },
+                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                  textTransform: 'none',
+                  bgcolor: '#ff9800',
+                  '&:hover': { bgcolor: '#f57c00' }
+                }}
+              >
+                Pause
+              </Button>
+            </Grid>
+
+            <Grid item xs={6} sm={4} md={3} lg={2}>
+              <Button
+                fullWidth
+                variant="contained"
+                startIcon={<PlayArrow />}
+                onClick={resumeAutoCalling}
+                disabled={autoCallActive || !autoCallPaused.current}
+                sx={{
+                  borderRadius: 2,
+                  fontWeight: 600,
+                  py: { xs: 1, sm: 1.5 },
+                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                  textTransform: 'none',
+                  bgcolor: '#2196f3',
+                  '&:hover': { bgcolor: '#1976d2' }
+                }}
+              >
+                Resume
+              </Button>
+            </Grid>
+
+            <Grid item xs={6} sm={4} md={3} lg={2}>
+              <Button
+                fullWidth
+                variant="contained"
+                startIcon={<Stop />}
+                onClick={stopAutoCalling}
+                disabled={!autoCallActive && !autoCallPaused.current}
+                sx={{
+                  borderRadius: 2,
+                  fontWeight: 600,
+                  py: { xs: 1, sm: 1.5 },
+                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                  textTransform: 'none',
+                  bgcolor: '#f44336',
+                  '&:hover': { bgcolor: '#d32f2f' }
+                }}
+              >
+                Stop
+              </Button>
+            </Grid>
+
+            <Grid item xs={12} sm={6} md={4} lg={3}>
+              <Button
+                fullWidth
+                variant="outlined"
+                onClick={handleManualCall}
+                disabled={autoCallActive || calledNumbers.length >= 75}
+                sx={{
+                  borderRadius: 2,
+                  fontWeight: 600,
+                  py: { xs: 1, sm: 1.5 },
+                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                  textTransform: 'none',
+                  color: '#666',
+                  borderColor: '#e0e0e0',
+                  '&:hover': {
+                    borderColor: '#1976d2',
+                    color: '#1976d2',
+                    bgcolor: 'rgba(25, 118, 210, 0.04)'
+                  }
+                }}
+              >
+                Call Next (Manual)
+              </Button>
+            </Grid>
+
+            <Grid item xs={12} sm={6} md={4} lg={3}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Speed sx={{ color: '#666', fontSize: 20 }} />
+                <TextField
+                  select
+                  label="Speed"
+                  value={callInterval}
+                  onChange={e => setCallInterval(Number(e.target.value))}
+                  SelectProps={{ native: true }}
+                  size="small"
+                  disabled={autoCallActive}
                   sx={{
-                    fontSize: { xs: '13vw', sm: '9vw', md: '7vw' },
-                    fontWeight: 900,
-                    color: '#ff6f00',
-                    textShadow: '2px 4px 12px #ffecb3',
-                    letterSpacing: 2,
-                    lineHeight: 1.1,
-                    wordBreak: 'break-word',
-                    overflowWrap: 'break-word',
-                    width: '100%',
-                    textAlign: 'center',
+                    minWidth: 100,
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 2,
+                      bgcolor: '#f8f9fa',
+                      '& fieldset': {
+                        borderColor: '#e0e0e0',
+                      },
+                      '&:hover fieldset': {
+                        borderColor: '#1976d2',
+                      },
+                      '&.Mui-focused fieldset': {
+                        borderColor: '#1976d2',
+                      }
+                    }
                   }}
                 >
-                  {calledNumbers.length > 0 ? calledNumbers[calledNumbers.length - 1] : '--'}
-                </Typography>
+                  {SPEED_OPTIONS.map(opt => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </TextField>
               </Box>
-              {/* Remove the Current Number text below the number circle */}
-              {/* {calledNumbers.length > 0 && (
+            </Grid>
+          </Grid>
+        </Paper>
+        <Box sx={{ width: '100%', display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2, my: 2 }}>
+          <Box sx={{ width: { xs: '100%', md: '22%' }, minWidth: 180, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', bgcolor: '#fffde7', borderRadius: 4, boxShadow: 6, border: '4px solid #ffb300', p: 2, mb: { xs: 2, md: 0 } }}>
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: { xs: '32vw', sm: '18vw', md: '12vw' },
+                height: { xs: '32vw', sm: '18vw', md: '12vw' },
+                maxWidth: 180,
+                maxHeight: 180,
+                minWidth: 100,
+                minHeight: 100,
+                border: '2px solid #ffb300',
+                borderRadius: '50%',
+                background: '#fff',
+                mb: 2,
+              }}
+            >
+              <Typography
+                variant="h1"
+                sx={{
+                  fontSize: { xs: '13vw', sm: '9vw', md: '7vw' },
+                  fontWeight: 900,
+                  color: '#ff6f00',
+                  textShadow: '2px 4px 12px #ffecb3',
+                  letterSpacing: 2,
+                  lineHeight: 1.1,
+                  wordBreak: 'break-word',
+                  overflowWrap: 'break-word',
+                  width: '100%',
+                  textAlign: 'center',
+                }}
+              >
+                {calledNumbers.length > 0 ? calledNumbers[calledNumbers.length - 1] : '--'}
+              </Typography>
+            </Box>
+            {calledNumbers.length > 0 && (
                 <Typography variant="h5" color="primary" sx={{ fontWeight: 700, letterSpacing: 1, mb: 1, textAlign: 'center' }}>
                   Current Number
                 </Typography>
-              )} */}
-              {/* Remove duplicate win amount block, only keep the combined block below */}
-              {/* The following block replaces both previous win and total called blocks */}
-              {calledNumbers.length > 0 && (
-                <Box sx={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', mt: 1 }}>
-                  <Typography variant="subtitle1" color="text.secondary" sx={{ textAlign: 'center', mb: 0.5 }}>Total called: {calledNumbers.length} / 75</Typography>
-                  <Box sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', width: '100%' }}>
-                    <Typography variant="subtitle2" color="success.main" sx={{ fontWeight: 700, fontSize: 16, mr: 1, textAlign: 'center' }}>
-                      Win :
-                    </Typography>
-                    <Typography variant="h3" color="success.main" sx={{ fontWeight: 900, fontSize: { xs: 24, sm: 28, md: 34 }, lineHeight: 1, mr: 1, textAlign: 'center' }}>
-                      {winningAmount.toFixed(2)}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500, fontSize: 15, mb: 0.5, textAlign: 'center' }}>
-                      Birr
-                    </Typography>
-                  </Box>
-                </Box>
               )}
-            </Box>
-            {/* Called Numbers Right */}
-            <Box sx={{ width: { xs: '100%', md: '100%' }, minWidth: 900, bgcolor: '#fff', borderRadius: 4, boxShadow: 2, p: 2, minHeight: 300 }}>
-              <Typography variant="h6" color="text.secondary" sx={{ mb: 2 }}>Called Numbers:</Typography>
-              {/* BINGO Rows */}
-              {[
-                { letter: 'B', range: [1, 15] },
-                { letter: 'I', range: [16, 30] },
-                { letter: 'N', range: [31, 45] },
-                { letter: 'G', range: [46, 60] },
-                { letter: 'O', range: [61, 75] },
-              ].map(({ letter, range }) => (
-                <Box key={letter} sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                  <Typography variant="subtitle1" fontWeight={700} color="primary.main" sx={{ width: 32, minWidth: 32, textAlign: 'center', mr: 1 }}>{letter}</Typography>
-                  <Box sx={{ display: 'flex', flexWrap: 'nowrap', gap: 1.2 }}>
-                    {Array.from({ length: range[1] - range[0] + 1 }, (_, i) => range[0] + i).map(n => (
-                      <Chip
-                        key={n}
-                        label={n}
-                        color={calledNumbers.includes(n) ? 'success' : 'default'}
-                        sx={{
-                          width: 56,
-                          height: 56,
-                          justifyContent: 'center',
-                          alignItems: 'center',
-                          display: 'flex',
-                          fontWeight: 700,
-                          fontSize: 24,
-                          borderRadius: '50%',
-                          boxShadow: calledNumbers.includes(n) ? 4 : 1,
-                          transition: 'box-shadow 0.2s',
-                          backgroundColor: calledNumbers.includes(n) ? '#43a047' : '#fff',
-                          color: calledNumbers.includes(n) ? '#fff' : '#333',
-                          border: calledNumbers.includes(n) ? '2px solid #388e3c' : '1px solid #ccc',
-                          p: 0,
-                        }}
-                      />
-                    ))}
-                  </Box>
+            {calledNumbers.length > 0 && (
+              <Box sx={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', mt: 1 }}>
+                <Typography variant="subtitle1" color="text.secondary" sx={{ textAlign: 'center', mb: 0.5 }}>Total called: {calledNumbers.length} / 75</Typography>
+                <Box sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', width: '100%' }}>
+                  <Typography variant="subtitle2" color="success.main" sx={{ fontWeight: 700, fontSize: 16, mr: 1, textAlign: 'center' }}>
+                    Win :
+                  </Typography>
+                  <Typography variant="h3" color="success.main" sx={{ fontWeight: 900, fontSize: { xs: 24, sm: 28, md: 34 }, lineHeight: 1, mr: 1, textAlign: 'center' }}>
+                    {winningAmount.toFixed(2)}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500, fontSize: 15, mb: 0.5, textAlign: 'center' }}>
+                    Birr
+                  </Typography>
                 </Box>
-              ))}
-            </Box>
-          </Box>
-          {/* --- END CALLED NUMBER/CALLED NUMBERS ROW --- */}
-
-          <Stack direction="row" alignItems="center" spacing={2} sx={{ mb: 2 }}>
-            <CasinoIcon sx={{ fontSize: 40, color: 'primary.main' }} />
-            <Typography variant="h6" fontWeight={700} color="primary.main" sx={{ fontSize: 20 }}>Cashier Control Panel</Typography>
-          </Stack>
-          <Divider sx={{ mb: 3 }} />
-          {/* Unified Row: Prize Calculation, Registered Cards, Winner Check */}
-          <Box sx={{ width: '100%', display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2, mb: 4 }}>
-          {/* Prize Calculation */}
-            {/* Registered Cards */}
-            <Box sx={{ flex: 2, bgcolor: '#fff', borderRadius: 4, boxShadow: 2, p: 2, minWidth: 220 }}>
-              <Typography variant="subtitle1" color="text.secondary" sx={{ fontSize: 16 }}>Registered Carttelas:</Typography>
-              {loadingCards ? <CircularProgress sx={{ m: 2 }} /> : (
-                <Grid container spacing={2}>
-                  {registeredCards.map(num => (
-                    <Grid item xs={12} sm={6} md={4} lg={3} key={num}>
-                        <Card sx={{ bgcolor: '#212121', color: '#fff', p: 0.5, borderRadius: 2, textAlign: 'center', fontWeight: 'bold', fontSize: 12, boxShadow: 3, mb: 1, width: 80, mx: 'auto' }}>
-                         Carttela - {num}
-                        </Card>
-                    </Grid>
-                  ))}
-                </Grid>
-              )}
-            </Box>
-            {/* Winner Check */}
-            <Box sx={{ flex: 1, bgcolor: '#fff', borderRadius: 4, boxShadow: 2, p: 2, minWidth: 220 }}>
-              <Typography variant="subtitle1" color="text.secondary" sx={{ fontSize: 16 }}>Winner Check</Typography>
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center" sx={{ mt: 1 }}>
-                <TextField
-                  label="Enter Card Number"
-                  value={winnerInput}
-                  onChange={e => setWinnerInput(e.target.value.replace(/[^0-9]/g, ''))}
-                  type="number"
-                  InputProps={{ inputProps: { min: 1, max: 400 } }}
-                  sx={{ width: 200, borderRadius: 2 }}
-                />
-                <Button variant="contained" color="primary" onClick={handleWinnerCheck} sx={{ borderRadius: 2, fontWeight: 600, fontSize: 14 }}>
-                  Check Winner
-                </Button>
-              </Stack>
-              {/* Remove inline winnerResult/winnerCard display here */}
-            </Box>
-          </Box>
-        </CardContent>
-      </Card>
-      {/* Winner Popup Dialog */}
-      <Dialog open={winnerDialogOpen} onClose={() => { setWinnerDialogOpen(false); setShowConfetti(false); if (winnerAudioRef.current) { winnerAudioRef.current.pause(); winnerAudioRef.current.currentTime = 0; } }} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: 4, overflow: 'visible', background: winnerResult === 'WINNER!' ? 'linear-gradient(135deg, #fffbe7 0%, #ffe082 100%)' : '#fff', maxHeight: 600 } }}>
-        {/* Fullscreen Confetti Animation */}
-        {showConfetti && (
-          <Box sx={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', zIndex: 1400, pointerEvents: 'none' }}>
-            <Confetti
-              width={window.innerWidth}
-              height={window.innerHeight}
-              numberOfPieces={500}
-              recycle={false}
-              gravity={0.35}
-              initialVelocityY={30}
-              confettiSource={{ x: 0, y: 0, w: window.innerWidth, h: 0 }}
-              confettiColors={["#FFD700", "#FFB300", "#43a047", "#1976d2", "#fffde7"]}
-              drawShape={drawBigConfetti}
-            />
-          </Box>
-        )}
-        <DialogContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 320, position: 'relative', animation: `${fadeIn} 0.5s`, overflow: 'visible' }}>
-          {showConfetti && <Confetti width={window.innerWidth} height={window.innerHeight} numberOfPieces={250} recycle={false} gravity={0.25} initialVelocityY={20} />}
-          {winnerResult === 'WINNER!' && (
-            <EmojiEventsIcon sx={{ fontSize: 64, color: '#ffb300', mb: 1, mt: -2, filter: 'drop-shadow(0 4px 12px #ffecb3)' }} />
-          )}
-          <Typography variant="h3" color={winnerResult === 'WINNER!' ? 'success.main' : 'error'} sx={{ mb: 2, fontWeight: 900, textAlign: 'center', letterSpacing: 2, textShadow: winnerResult === 'WINNER!' ? '0 2px 12px #ffe082' : 'none' }}>
-            {winnerResult}
-          </Typography>
-          {winnerCard && (
-            <Box sx={{ mt: 2, animation: winnerResult === 'WINNER!' ? `${fadeIn} 0.7s` : 'none', boxShadow: winnerResult === 'WINNER!' ? 6 : 1, borderRadius: 3, bgcolor: winnerResult === 'WINNER!' ? '#fffde7' : 'transparent', p: 2, minWidth: 280 }}>
-              {/* Card number at top */}
-              <Typography variant="subtitle1" sx={{ textAlign: 'center', fontWeight: 700, color: 'primary.main', mb: 1, fontSize: 18 }}>
-                Carttela - {winnerInput}
-              </Typography>
-              {/* BINGO Letters as balls above the card grid */}
-              <Box sx={{ display: 'flex', justifyContent: 'center', mb: 1, gap: 1 }}>
-                {['B', 'I', 'N', 'G', 'O'].map((letter, idx) => (
-                  <Box key={letter} sx={{
-                    width: 38, height: 38, borderRadius: '50%', bgcolor: '#1976d2', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 22, boxShadow: 3, mx: 0.5
-                  }}>{letter}</Box>
-                ))}
               </Box>
-              <BingoCard card={winnerCard} calledNumbers={calledNumbers} highlightWin={winnerResult === 'WINNER!'} winningLines={winnerResult === 'WINNER!' ? getWinningLines(winnerCard, calledNumbers, winningPattern) : []} />
+            )}
+          </Box>
+          <Box sx={{ width: { xs: '100%', md: '100%' }, minWidth: 900, bgcolor: '#fff', borderRadius: 4, boxShadow: 2, p: 2, minHeight: 300 }}>
+            <Typography variant="h6" color="text.secondary" sx={{ mb: 2 }}>Called Numbers:</Typography>
+            {[
+              { letter: 'B', range: [1, 15] },
+              { letter: 'I', range: [16, 30] },
+              { letter: 'N', range: [31, 45] },
+              { letter: 'G', range: [46, 60] },
+              { letter: 'O', range: [61, 75] },
+            ].map(({ letter, range }) => (
+              <Box key={letter} sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                <Typography variant="subtitle1" fontWeight={700} color="primary.main" sx={{ width: 32, minWidth: 32, textAlign: 'center', mr: 1 }}>{letter}</Typography>
+                <Box sx={{ display: 'flex', flexWrap: 'nowrap', gap: 1.2 }}>
+                  {Array.from({ length: range[1] - range[0] + 1 }, (_, i) => range[0] + i).map(n => (
+                    <Chip
+                      key={n}
+                      label={n}
+                      color={calledNumbers.includes(n) ? 'success' : 'default'}
+                      sx={{
+                        width: 56,
+                        height: 56,
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        display: 'flex',
+                        fontWeight: 700,
+                        fontSize: 24,
+                        borderRadius: '50%',
+                        boxShadow: calledNumbers.includes(n) ? 4 : 1,
+                        transition: 'box-shadow 0.2s',
+                        backgroundColor: calledNumbers.includes(n) ? '#43a047' : '#fff',
+                        color: calledNumbers.includes(n) ? '#fff' : '#333',
+                        border: calledNumbers.includes(n) ? '2px solid #388e3c' : '1px solid #ccc',
+                        p: 0,
+                      }}
+                    />
+                  ))}
+                </Box>
+              </Box>
+            ))}
+          </Box>
+        </Box>
+
+        <Stack direction="row" alignItems="center" spacing={2} sx={{ mb: 2 }}>
+          <CasinoIcon sx={{ fontSize: 40, color: 'primary.main' }} />
+          <Typography variant="h6" fontWeight={700} color="primary.main" sx={{ fontSize: 20 }}>Cashier Control Panel</Typography>
+        </Stack>
+        <Divider sx={{ mb: 3 }} />
+        <Box sx={{ width: '100%', display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2, mb: 4 }}>
+          <Box sx={{ flex: 2, bgcolor: '#fff', borderRadius: 4, boxShadow: 2, p: 2, minWidth: 220 }}>
+            <Typography variant="subtitle1" color="text.secondary" sx={{ fontSize: 16 }}>Registered Carttelas:</Typography>
+            {loadingCards ? <CircularProgress sx={{ m: 2 }} /> : (
+              <Grid container spacing={2}>
+                {registeredCards.map(num => (
+                  <Grid item xs={12} sm={6} md={4} lg={3} key={num}>
+                    <Card sx={{ bgcolor: '#212121', color: '#fff', p: 0.5, borderRadius: 2, textAlign: 'center', fontWeight: 'bold', fontSize: 12, boxShadow: 3, mb: 1, width: 80, mx: 'auto' }}>
+                      Carttela - {num}
+                    </Card>
+                  </Grid>
+                ))}
+              </Grid>
+            )}
+          </Box>
+          <Box sx={{ flex: 1, bgcolor: '#fff', borderRadius: 4, boxShadow: 2, p: 2, minWidth: 220 }}>
+            <Typography variant="subtitle1" color="text.secondary" sx={{ fontSize: 16 }}>Winner Check</Typography>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center" sx={{ mt: 1 }}>
+              <TextField
+                label="Enter Card Number"
+                value={winnerInput}
+                onChange={e => setWinnerInput(e.target.value.replace(/[^0-9]/g, ''))}
+                type="number"
+                InputProps={{ inputProps: { min: 1, max: 400 } }}
+                sx={{ width: 200, borderRadius: 2 }}
+              />
+              <Button variant="contained" color="primary" onClick={handleWinnerCheck} sx={{ borderRadius: 2, fontWeight: 600, fontSize: 14 }}>
+                Check Winner
+              </Button>
+            </Stack>
+          </Box>
+        </Box>
+       
+        <Dialog open={winnerDialogOpen} onClose={() => { setWinnerDialogOpen(false); setShowConfetti(false); if (winnerAudioRef.current) { winnerAudioRef.current.pause(); winnerAudioRef.current.currentTime = 0; } }} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: 4, overflow: 'visible', background: winnerResult === 'WINNER!' ? 'linear-gradient(135deg, #fffbe7 0%, #ffe082 100%)' : '#fff', maxHeight: 600 } }}>
+          {showConfetti && (
+            <Box sx={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', zIndex: 1400, pointerEvents: 'none' }}>
+              <Confetti
+                width={window.innerWidth}
+                height={window.innerHeight}
+                numberOfPieces={500}
+                recycle={false}
+                gravity={0.35}
+                initialVelocityY={30}
+                confettiSource={{ x: 0, y: 0, w: window.innerWidth, h: 0 }}
+                confettiColors={["#FFD700", "#FFB300", "#43a047", "#1976d2", "#fffde7"]}
+                drawShape={drawBigConfetti}
+              />
             </Box>
           )}
-        </DialogContent>
-        <DialogActions sx={{ justifyContent: 'center', pb: 2 }}>
-          <Button onClick={() => { setWinnerDialogOpen(false); setShowConfetti(false); }} variant="contained" color="primary" sx={{ fontWeight: 700, px: 4, py: 1, borderRadius: 3 }}>
-            Close
-          </Button>
-        </DialogActions>
-      </Dialog>
-      {/* Error Dialog for unregistered card or invalid input */}
-      <Dialog open={errorDialogOpen} onClose={() => setErrorDialogOpen(false)} maxWidth="xs" fullWidth>
-        <DialogContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 120 }}>
-          <Typography variant="h5" color="error" sx={{ mb: 2, fontWeight: 700, textAlign: 'center' }}>
-            {errorDialogMsg}
-          </Typography>
-        </DialogContent>
-        <DialogActions sx={{ justifyContent: 'center' }}>
-          <Button onClick={() => setErrorDialogOpen(false)} variant="contained" color="primary">Close</Button>
-        </DialogActions>
-      </Dialog>
-      <Box component="footer" sx={{ width: '100%', py: 2, bgcolor: '#f5f5f5', textAlign: 'center', mt: 2, fontSize: 16, color: 'text.secondary' }}>
-        All rights reserved. Contact: +251993676861
-      </Box>
+          <DialogContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 320, position: 'relative', animation: `${fadeIn} 0.5s`, overflow: 'visible' }}>
+            {showConfetti && <Confetti width={window.innerWidth} height={window.innerHeight} numberOfPieces={250} recycle={false} gravity={0.25} initialVelocityY={20} />}
+            {winnerResult === 'WINNER!' && (
+              <EmojiEventsIcon sx={{ fontSize: 64, color: '#ffb300', mb: 1, mt: -2, filter: 'drop-shadow(0 4px 12px #ffecb3)' }} />
+            )}
+            <Typography variant="h3" color={winnerResult === 'WINNER!' ? 'success.main' : 'error'} sx={{ mb: 2, fontWeight: 900, textAlign: 'center', letterSpacing: 2, textShadow: winnerResult === 'WINNER!' ? '0 2px 12px #ffe082' : 'none' }}>
+              {winnerResult}
+            </Typography>
+            {winnerCard && (
+              <Box sx={{ mt: 2, animation: winnerResult === 'WINNER!' ? `${fadeIn} 0.7s` : 'none', boxShadow: winnerResult === 'WINNER!' ? 6 : 1, borderRadius: 3, bgcolor: winnerResult === 'WINNER!' ? '#fffde7' : 'transparent', p: 2, minWidth: 280 }}>
+                <Typography variant="subtitle1" sx={{ textAlign: 'center', fontWeight: 700, color: 'primary.main', mb: 1, fontSize: 18 }}>
+                  Carttela - {winnerInput}
+                </Typography>
+                <Box sx={{ display: 'flex', justifyContent: 'center', mb: 1, gap: 1 }}>
+                  {['B', 'I', 'N', 'G', 'O'].map((letter) => (
+                    <Box key={letter} sx={{
+                      width: 38, height: 38, borderRadius: '50%', bgcolor: '#1976d2', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 22, boxShadow: 3, mx: 0.5
+                    }}>{letter}</Box>
+                  ))}
+                </Box>
+                <BingoCard card={winnerCard} calledNumbers={calledNumbers} highlightWin={winnerResult === 'WINNER!'} winningLines={winnerResult === 'WINNER!' ? getWinningLines(winnerCard, calledNumbers, winningPattern) : []} />
+              </Box>
+            )}
+          </DialogContent>
+          <DialogActions sx={{ justifyContent: 'center', pb: 2 }}>
+            <Button onClick={() => { setWinnerDialogOpen(false); setShowConfetti(false); }} variant="contained" color="primary" sx={{ fontWeight: 700, px: 4, py: 1, borderRadius: 3 }}>
+              Close
+            </Button>
+          </DialogActions>
+        </Dialog>
+        <Dialog open={errorDialogOpen} onClose={() => setErrorDialogOpen(false)} maxWidth="xs" fullWidth>
+          <DialogContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 120 }}>
+            <Typography variant="h5" color="error" sx={{ mb: 2, fontWeight: 700, textAlign: 'center' }}>
+              {errorDialogMsg}
+            </Typography>
+          </DialogContent>
+          <DialogActions sx={{ justifyContent: 'center' }}>
+            <Button onClick={() => setErrorDialogOpen(false)} variant="contained" color="primary">Close</Button>
+          </DialogActions>
+        </Dialog>
+        <Box component="footer" sx={{ width: '100%', py: 2, bgcolor: '#f5f5f5', textAlign: 'center', mt: 2, fontSize: 16, color: 'text.secondary' }}>
+          All rights reserved. Contact: +251993676861
+        </Box>
+
+      </Container>
     </Box>
   );
-} 
+}
